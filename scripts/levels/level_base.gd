@@ -9,13 +9,13 @@ extends Node3D
 const THEMES := {
 	"jungle": {
 		"sky_top": Color("3fa9f5"), "sky_horizon": Color("c8f0ff"), "fog": Color("b7e4d8"), "fog_density": 0.006,
-		"ambient": Color("cfe8ff"), "ambient_energy": 0.42, "sun": Color("fff1d0"), "sun_energy": 0.85,
-		"grass": Color("4fae34"), "dirt": Color("9a6a3c"), "stone": Color("a9a48f"), "stone_dark": Color("77735f"),
+		"ambient": Color("cfe8ff"), "ambient_energy": 0.34, "sun": Color("fff1d0"), "sun_energy": 0.68,
+		"grass": Color("479c30"), "dirt": Color("9a6a3c"), "stone": Color("a9a48f"), "stone_dark": Color("77735f"),
 		"wood": Color("a86f3d"), "leaf": Color("2f9e44"), "leaf2": Color("7ac943"), "water": Color("2bb3c0"), "music": "jungle",
 	},
 	"ruins": {
 		"sky_top": Color("5a6fd8"), "sky_horizon": Color("ffd9a0"), "fog": Color("e8c89a"), "fog_density": 0.008,
-		"ambient": Color("ffe4c4"), "ambient_energy": 0.5, "sun": Color("ffd59a"), "sun_energy": 1.2,
+		"ambient": Color("ffe4c4"), "ambient_energy": 0.4, "sun": Color("ffd59a"), "sun_energy": 0.85,
 		"grass": Color("8ab84a"), "dirt": Color("8d6b4a"), "stone": Color("c2b08a"), "stone_dark": Color("8c7a5c"),
 		"wood": Color("8f5c34"), "leaf": Color("3d8b3d"), "leaf2": Color("96b83d"), "water": Color("3a9fb0"), "music": "ruins",
 	},

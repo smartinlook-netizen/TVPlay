@@ -59,9 +59,9 @@ func lathe(xf: Transform3D, profile: PackedVector2Array, color: Color, seg := 12
 			var b := a + seg + 1
 			# Godot front faces are clockwise.
 			if flip:
-				_i.append_array([a, a + 1, b, a + 1, b + 1, b])
-			else:
 				_i.append_array([a, b, a + 1, a + 1, b, b + 1])
+			else:
+				_i.append_array([a, a + 1, b, a + 1, b + 1, b])
 	return self
 
 static func _xf(pos: Vector3, rot_deg: Vector3, scl := Vector3.ONE) -> Transform3D:
