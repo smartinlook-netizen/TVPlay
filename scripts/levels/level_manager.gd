@@ -10,6 +10,7 @@ const LEVELS: Array[Dictionary] = [
 ]
 const ALL_OPEN := true
 const WORLD_NAMES := {1: "The Lost Jungle", 2: "The Crystal Caves"}
+const DASHBOARD := "res://scenes/dashboard/dashboard.tscn"
 const MENU := "res://scenes/ui/main_menu.tscn"
 
 var menu_page := ""  # page the main menu should open on
@@ -50,3 +51,9 @@ func goto_menu(page := "") -> void:
 	get_tree().paused = false
 	GameManager.running = false
 	get_tree().change_scene_to_file.call_deferred(MENU)
+
+## TVPlay home screen.
+func goto_dashboard() -> void:
+	get_tree().paused = false
+	GameManager.running = false
+	get_tree().change_scene_to_file.call_deferred(DASHBOARD)

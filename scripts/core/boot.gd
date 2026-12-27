@@ -6,4 +6,4 @@ func _ready() -> void:
 		if a.begins_with("--level="):
 			LevelManager.goto_level(a.trim_prefix("--level="))
 			return
-	LevelManager.goto_menu()
+	LevelManager.goto_dashboard()

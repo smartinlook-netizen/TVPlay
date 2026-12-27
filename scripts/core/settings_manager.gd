@@ -73,7 +73,7 @@ func apply_graphics() -> void:
 	get_tree().call_group("sun", "set", "shadow_enabled", shadows_enabled())
 
 func _process(_dt: float) -> void:
-	var on: bool = get_value("show_fps")
+	var on: bool = get_value("show_fps") and GameManager.running
 	_fps_label.visible = on
 	if on:
 		_fps_label.text = "%d FPS  %d MB" % [Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)]

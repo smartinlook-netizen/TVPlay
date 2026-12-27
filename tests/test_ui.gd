@@ -391,3 +391,60 @@ func test_game_over() -> void:
 	await frames(30)
 	check(GameManager.lives == GameManager.START_LIVES and not tree.paused, "retry restarts")
 	done()
+
+# -------------------------------------------------------- TVPlay dashboard ---
+
+func dashboard() -> Dashboard:
+	release_all()
+	LevelManager.goto_dashboard()
+	for i in 30:
+		await tree.process_frame
+		if tree.current_scene is Dashboard:
+			break
+	await _wait(10)
+	return tree.current_scene as Dashboard
+
+func test_dashboard_navigation() -> void:
+	var d := await dashboard()
+	check(focus_text() == "" and focused() == d.tiles[0], "first tile focused")
+	await key(KEY_RIGHT)
+	await key(KEY_RIGHT)
+	check(focused() == d.tiles[2] and d.current.id == "caves", "third tile shown")
+	await key(KEY_UP)
+	check(focus_text() == "Ovládače", "up reaches the top bar: " + focus_text())
+	await key(KEY_RIGHT)
+	await key(KEY_ENTER)
+	check(d.host.stack.size() == 2, "settings open")
+	await key(KEY_ESCAPE)
+	check(focus_text() == "Nastavenia", "focus restored after settings")
+	await key(KEY_DOWN)
+	check(focused() == d.tiles[2], "down returns to the same tile")
+	await key(KEY_RIGHT)
+	await key(KEY_ENTER)
+	check(tree.current_scene == d and not d._launching, "coming-soon tile starts nothing")
+	done()
+
+func test_dashboard_back_needs_two_presses() -> void:
+	var d := await dashboard()
+	await key(KEY_ESCAPE)
+	check(d.toaster.text().contains("Stlač Späť"), "first Back only warns")
+	check(d._exit_armed > 0.0, "second Back is armed")
+	done()
+
+func test_dashboard_launches_and_game_returns() -> void:
+	var d := await dashboard()
+	await key(KEY_ENTER)
+	await tree.create_timer(0.8, true).timeout
+	check(tree.current_scene is MainMenu, "Wild Run opens its menu")
+	await key(KEY_ESCAPE)
+	await key(KEY_RIGHT)
+	await key(KEY_ENTER)
+	await tree.create_timer(0.5, true).timeout
+	check(tree.current_scene is Dashboard, "Exit returns to TVPlay")
+	d = tree.current_scene as Dashboard
+	if d:
+		await key(KEY_RIGHT)
+		await key(KEY_ENTER)
+		await tree.create_timer(1.0, true).timeout
+		check(tree.current_scene is LevelBase and tree.current_scene.level_id == "w1l1", "level tile starts the level")
+	done()

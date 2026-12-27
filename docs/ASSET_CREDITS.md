@@ -41,3 +41,9 @@ Godot's licence requires this notice to accompany distributed builds:
 
 The engine also includes third-party components under their own licences (see Godot's
 `COPYRIGHT.txt`, also available at runtime through `Engine.get_copyright_info()`).
+
+## TVPlay brand
+- Logo, icon and launcher banner (`assets/brand/*.svg`): original vector artwork made for this project.
+- Dashboard artwork (`assets/brand/art`): rendered from the game itself with `tools/art.gd` and `tools/poster.gd`.
+- Fonts: **Unbounded** (© 2022 The Unbounded Project Authors) and **Onest** (© 2021 The Onest Project
+  Authors), both SIL Open Font License 1.1. The licence texts are in `assets/brand/fonts` and ship in the APK.

@@ -43,7 +43,7 @@ func _on_page(page: UIPage) -> void:
 func _ask_exit() -> void:
 	host.push(UISettings.confirm(host, "Leave the game?", "Your progress is saved.", "Exit", func():
 		SaveManager.save_game()
-		get_tree().quit()))
+		LevelManager.goto_dashboard()))
 
 ## First unlocked level that is not finished; the last one when all are done.
 func continue_level() -> String:
