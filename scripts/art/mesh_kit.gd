@@ -77,8 +77,9 @@ static func set_rich(on: bool) -> void:
 	material().shader = _rich_shader if on else _fast_shader
 
 ## Tells the TV shader about the scene's light. Call when a level or menu loads.
-static func set_light(sun: DirectionalLight3D, env: Environment, far_color: Color, view_end: float) -> void:
-	for m in [material(), glow_material()]:
+## `more` = further materials based on the TV shader.
+static func set_light(sun: DirectionalLight3D, env: Environment, far_color: Color, view_end: float, more: Array = []) -> void:
+	for m in [material(), glow_material()] + more:
 		var c := sun.light_color.srgb_to_linear() * sun.light_energy
 		m.set_shader_parameter("sun_dir", sun.basis.z)
 		m.set_shader_parameter("sun_color", Vector3(c.r, c.g, c.b))

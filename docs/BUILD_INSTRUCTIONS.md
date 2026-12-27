@@ -21,7 +21,7 @@ export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
 ./tools/build_android.sh
 ```
 
-The result is `build/android/TVPlay-0.8.apk`. The first build downloads Gradle and takes
+The result is `build/android/TVPlay-0.9.apk`. The first build downloads Gradle and takes
 several minutes.
 
 The script installs Godot's Android build template and adds the TV banner, the leanback features and
@@ -45,7 +45,7 @@ first, which erases the save.
 ```
 
 ```bash
-"$ANDROID_HOME/platform-tools/adb" install -r build/android/TVPlay-0.8.apk
+"$ANDROID_HOME/platform-tools/adb" install -r build/android/TVPlay-0.9.apk
 ```
 
 Accept the debugging prompt on the TV the first time.

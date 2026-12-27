@@ -38,8 +38,11 @@ func entries() -> Array[Dictionary]:
 		{"id": "buchty", "short": "Buchty", "title": "Buchty", "color": Color("164a52"), "art": "res://assets/brand/art/buchty.jpg",
 			"text": "Mäkké buchty, tvrdé rany. Zhoď ostatných zo stola skôr, než zhodia teba.",
 			"action": "Hrať", "stats": "1 až 4 hráči na jednej TV      Proti sebe aj spolu", "run": func(): _leave(GameManager.goto_buchty)},
+		{"id": "nepozvani", "short": "Nepozvaní", "title": "Nepozvaní", "color": Color("6d2136"), "art": "res://assets/brand/art/nepozvani.jpg",
+			"text": "Ste na svadbe, kam vás nikto nepozval. Splyňte s davom, plňte tajné úlohy a facnite toho, kto sa prezradí.",
+			"action": "Hrať", "stats": "1 až 4 hráči, každý s mobilom", "run": func(): _leave(GameManager.goto_nepozvani)},
 		{"id": "next", "short": "Ďalšie hry", "title": "Ďalšie hry", "color": Color("d93a2c"), "backdrop": "res://assets/brand/art/next.svg",
-			"text": "Buchty sú začiatok. Nové hry pribudnú na túto poličku.",
+			"text": "Buchty a Nepozvaní sú začiatok. Nové hry pribudnú na túto poličku.",
 			"action": "", "stats": "", "run": Callable()},
 	]
 

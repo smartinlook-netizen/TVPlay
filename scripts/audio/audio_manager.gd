@@ -78,6 +78,7 @@ func music(track: String) -> void:
 	if track == _music_name:
 		return
 	_music_name = track
+	music_speed(1.0)
 	_music.stop()
 	var s := _stream("music", track)
 	if s == null:
@@ -86,3 +87,8 @@ func music(track: String) -> void:
 		s.loop = true
 	_music.stream = s
 	_music.play()
+
+## Speeds the music up, or holds it for a moment (0).
+func music_speed(k: float) -> void:
+	_music.stream_paused = k <= 0.0
+	_music.pitch_scale = maxf(k, 0.01)

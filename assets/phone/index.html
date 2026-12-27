@@ -25,12 +25,21 @@ button{font:inherit;color:#fff;border:0;border-radius:14px;touch-action:none}
 .many #b{width:72px;height:72px;right:46px;top:58%;margin-top:-134px}
 .one #b,.one #x{display:none}
 .one #a{inset:86px 14px 14px 14px;border-radius:32px;font-size:34px}
+#card{position:absolute;z-index:1;pointer-events:none;top:calc(max(10px,env(safe-area-inset-top)) + 54px);left:max(16px,env(safe-area-inset-left));width:calc(50% - 24px);display:none}
+.party~#card{display:block}#mask{font-size:25px;font-weight:800;line-height:1.15}#note{margin:4px 0 0;opacity:.8;font-size:15px}
+#tasks{list-style:none;margin:8px 0 0;padding:0}#tasks li{display:flex;gap:8px;font-size:16px;padding:3px 0}#tasks b{margin-left:auto;white-space:nowrap}
+.party #b{display:none}.party #base,.party #knob{top:74%}
+.party #a{width:150px;height:150px;right:22px;bottom:22px;font-size:25px}
+.party #x{width:118px;height:118px;right:184px;bottom:92px;background:#fff;color:var(--ink);font-size:22px;padding:0 20px;line-height:1.15}
+.act.off{opacity:.35}
 #cover{position:absolute;inset:0;z-index:5;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center}
 #cover svg{width:176px;height:115px}#cover p{margin:0;font-size:21px;max-width:20em}
 #cover form{display:none;gap:10px}#cover input{font:inherit;font-size:30px;width:5.2em;text-align:center;letter-spacing:.18em;border:0;border-radius:14px;padding:8px;-webkit-user-select:text;user-select:text}
 #cover button{background:var(--c);padding:0 24px;min-height:52px;font-size:19px}#again{display:none}
 [hidden]{display:none!important}
-@media (orientation:portrait){#pad{flex-direction:column-reverse}#base,#knob{top:50%}.one #a{inset:80px 14px 6px 14px}}
+@media (orientation:portrait){#pad{flex-direction:column-reverse}#base,#knob{top:50%}.one #a{inset:80px 14px 6px 14px}
+#card{width:auto;right:16px}.party{top:250px!important}.party #base,.party #knob{top:46%}.party #a{right:26px;bottom:auto;top:20px}.party #x{right:200px;bottom:auto;top:36px}}
+@media (orientation:landscape) and (max-height:380px){#note{display:none}#tasks li{padding:1px 0;font-size:15px}}
 @media (prefers-reduced-motion:reduce){.act{transition:none}}
 </style></head><body>
 <header><svg xmlns="http://www.w3.org/2000/svg" width="220" height="144" viewBox="0 0 220 144"><g>
@@ -42,6 +51,7 @@ button{font:inherit;color:#fff;border:0;border-radius:14px;touch-action:none}
 </g></svg><span id="who"></span><span id="ms"></span><button id="menu">Pauza</button></header>
 <main id="pad" class="many"><div id="stick"><div id="base"></div><div id="knob"></div></div>
 <div id="acts"><button id="b" class="act">B</button><button id="x" class="act">X</button><button id="a" class="act">A</button></div></main>
+<section id="card"><div id="mask"></div><p id="note"></p><ul id="tasks"></ul></section>
 <div id="cover"><svg xmlns="http://www.w3.org/2000/svg" width="220" height="144" viewBox="0 0 220 144"><g>
 <rect x="38" y="4" width="46" height="26" rx="12" fill="#ffd9d3"/><rect x="136" y="4" width="46" height="26" rx="12" fill="#ffd9d3"/>
 <path d="M62 14 H158 C188 14 202 44 209 92 C214 126 198 142 180 137 C162 132 156 112 140 107 H80 C64 112 58 132 40 137 C22 142 6 126 11 92 C18 44 32 14 62 14 Z" fill="#ffffff"/>
@@ -75,7 +85,8 @@ function connect(){
   else if(m.t==="bad"){stopped=true;code="";say("Tento kód už neplatí. Napíš kód, ktorý je teraz na televízore.",{ask:1})}
   else if(m.t==="full"){stopped=true;say("Hrajú už štyri mobily. Skús to, keď sa niekto odpojí.",{again:1})}
   else if(m.t==="you"){$("who").textContent=m.name;document.documentElement.style.setProperty("--c",m.color||"#ff5240")}
-  else if(m.t==="layout"){$("pad").className=m.one?"one":"many";$("a").textContent=m.one||"A"}
+  else if(m.t==="layout"){$("pad").className=m.party?"party":m.one?"one":"many";$("a").textContent=m.one||"A";$("x").textContent="X";$("x").classList.remove("off")}
+  else if(m.t==="party")party(m)
   else if(m.t==="buzz"&&navigator.vibrate)navigator.vibrate(m.ms)
  };
  s.onclose=()=>{clearTimeout(late);if(s!==ws||stopped)return;ready=false;reset();tries++;
@@ -85,6 +96,13 @@ function connect(){
 }
 $("f").onsubmit=e=>{e.preventDefault();code=$("k").value.trim();$("k").blur();connect()};
 $("again").onclick=()=>{tries=0;connect()};
+// Secret card of the party games: who you are, your tasks, what the buttons do now.
+function party(m){
+ $("mask").textContent=m.mask||"";$("note").textContent=m.note||"";
+ $("tasks").replaceChildren(...(m.tasks||[]).map(t=>{const l=document.createElement("li"),n=document.createElement("span"),b=document.createElement("b");
+  n.textContent=t[0];b.textContent=t[1];l.append(n,b);return l}));
+ $("a").textContent=m.act||"";$("a").classList.toggle("off",!m.act);
+ $("x").hidden=!m.slap;$("x").textContent=m.slap||"";$("x").classList.toggle("off",!m.can)}
 // Stick: starts wherever the thumb lands.
 const st=$("stick"),R=64;let sp=null,ox=0,oy=0,lx=0,ly=0;
 function place(e,x,y){e.style.left=x+"px";e.style.top=y+"px"}

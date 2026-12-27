@@ -23,8 +23,8 @@ SR = 32000
 TAU = 2 * np.pi
 
 SFX_NAMES = """jump land spin death token relic extra_life tnt_beep stomp
-enemy_pop boar_charge checkpoint switch boss_roar boss_hit level_complete ui_move ui_select ui_back""".split()
-MUSIC_NAMES = "menu boss".split()
+enemy_pop boar_charge checkpoint switch boss_roar boss_hit level_complete ui_move ui_select ui_back slap camera""".split()
+MUSIC_NAMES = "menu boss svadba".split()
 
 
 # ---------------------------------------------------------------- primitives
@@ -148,7 +148,13 @@ def bass(f, d):
                     0.008, 0.05)
 
 
-INSTR = {f.__name__: f for f in (marimba, flute, whistle, pluck, bell, brass, pad, bass)}
+def accordion(f, d):
+    """Two reeds slightly out of tune, bright and breathy."""
+    spec = [(k, 1.0 / k ** 0.95, None) for k in range(1, 10)]
+    return 0.6 * partials(f, d + 0.02, spec, 0.02, 0.05, detune=0.0045)
+
+
+INSTR = {f.__name__: f for f in (accordion, marimba, flute, whistle, pluck, bell, brass, pad, bass)}
 
 
 def drum(kind, variant=0):
@@ -366,6 +372,39 @@ def song_boss():
     return s.master(1.1, 0.45, 0.14)
 
 
+def song_svadba():
+    """G major, 126 bpm, A A B A C A (28 bars): village wedding polka."""
+    s = Loop(126, 28)
+    a_ch = "G G D7 G"
+    b_ch = "C G D7 G"
+    c_ch = "Em Am D7 G C G D7 G"
+    a = ("D5:.5 G5:.5 B5:.5 G5:.5 D6:1 B5:1 | C6:.5 B5:.5 A5:.5 G5:.5 B5:1 G5:1 |"
+         " F#5:.5 A5:.5 C6:.5 A5:.5 E6:1 D6:1 | B5:.5 D6:.5 A5:.5 F#5:.5 G5:1 r:1")
+    b = ("E6:1 E6:.5 D6:.5 C6:1 E6:1 | D6:1 D6:.5 C6:.5 B5:1 D6:1 |"
+         " C6:.5 B5:.5 A5:.5 B5:.5 C6:.5 D6:.5 E6:.5 F#6:.5 | G6:1 D6:1 G6:1 r:1")
+    c = ("E5:1.5 F#5:.5 G5:1 B5:1 | A5:1.5 G5:.5 E5:2 | D5:1 F#5:1 A5:1 C6:1 | B5:3 r:1 |"
+         " E5:.5 G5:.5 C6:1 E6:1 C6:1 | D6:1 B5:1 G5:2 | A5:.5 B5:.5 C6:.5 A5:.5 F#5:1 D5:1 |"
+         " G5:1 B5:.5 D6:.5 G6:1 r:1")
+    order = [(0, a, a_ch), (4, a, a_ch), (8, b, b_ch), (12, a, a_ch), (16, c, c_ch), (24, a, a_ch)]
+    for n, (bar, tune, ch) in enumerate(order):
+        lead = "brass" if n in (2, 4) else "accordion"
+        s.melody(lead, bar, tune, 0.13, -0.15, 0.2)
+        if n in (1, 3, 5):
+            s.melody("whistle", bar, tune, 0.06, 0.35, 0.3)
+        if n == 5:
+            s.melody("brass", bar, tune, 0.06, 0.2, 0.2, -1)
+        harmony(s, bar, ch, 0, 55, [(0, 0.8, 0), (2, 0.8, 7)], 0.34,
+                ("accordion", [0.5, 1, 1.5, 2.5, 3, 3.5] if n == 4 else [1, 3], 0.03, 0.3, 0.3))
+        harmony(s, bar, ch, 0, 50, None, 0, ("pluck", [0.5, 1.5, 2.5, 3.5], 0.05, 0.3, -0.35))
+    for bar in range(28):
+        s.drums("kick", bar, "x.......x.......", 0.3)
+        s.drums("snare", bar, "....x.......x...", 0.1, 0.1, 0.12)
+        s.drums("hat", bar, "..x...x...x...x.", 0.08, 0.3)
+        if bar % 4 == 3:
+            s.drums("snare", bar, "............x.xx", 0.1, 0.1, 0.12)
+    return s.master(0.8, 0.35, 0.13)
+
+
 # ---------------------------------------------------------------- sound effects
 def place(dur, *parts):
     """parts: (start seconds, gain, samples)."""
@@ -506,6 +545,12 @@ def make_sfx():
                               (0.06, 1, tone(990, 990, 0.13, 0.05, harm=[(2, 0.12)]))), -4)
     out["ui_back"] = (place(0.2, (0, 0.9, tone(660, 660, 0.07, 0.04)),
                             (0.06, 1, tone(440, 440, 0.13, 0.05, harm=[(2, 0.12)]))), -4)
+    out["slap"] = (np.tanh(1.6 * place(0.4, (0, 1.0, burst("slap", 0.12, 700, 7000, 0.016, 0.001)),
+                                       (0, 0.8, burst("slap_low", 0.2, 180, 900, 0.035, 0.002)),
+                                       (0.05, 0.25, burst("slap_room", 0.33, 500, 3000, 0.09, 0.01)))), 1)
+    out["camera"] = (place(0.5, (0, 0.9, burst("shut1", 0.05, 1500, 7000, 0.008)),
+                           (0.07, 0.8, burst("shut2", 0.06, 900, 5000, 0.012)),
+                           (0.12, 0.25, tone(2400, 5200, 0.36, None, 0.05, release=0.2))), -2)
     return out
 
 

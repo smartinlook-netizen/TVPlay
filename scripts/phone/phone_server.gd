@@ -106,11 +106,12 @@ func tell(pad: Variant, message: Dictionary) -> void:
 			p.socket.send_text(JSON.stringify(message))
 
 ## `one` = label of a single big action button; empty = A, B and X.
-func set_layout(one := "") -> void:
-	_layout = {"t": "layout", "one": one}
+## `party` = private card with text, see tell_party in the page.
+func set_layout(one := "", party := false) -> void:
+	_layout = {"t": "layout", "one": one, "party": party}
 	for p in phones:
 		tell(p.pad, _layout)
-		if one == "":
+		if one == "" and not party:
 			tell(p.pad, {"t": "you", "name": "", "color": ""})
 
 func buzz(pad: Variant, secs: float) -> void:

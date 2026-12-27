@@ -11,6 +11,9 @@ func goto_dashboard() -> void:
 func goto_buchty() -> void:
 	_go("res://scenes/buchty/buchty.tscn")
 
+func goto_nepozvani() -> void:
+	_go("res://scenes/nepozvani/nepozvani.tscn")
+
 func goto_benchmark() -> void:
 	_go("res://scenes/dashboard/benchmark.tscn")
 

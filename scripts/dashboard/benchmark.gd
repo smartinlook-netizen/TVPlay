@@ -12,6 +12,8 @@ const STEPS := [
 	["Buchty 720p", "res://scenes/buchty/buchty.tscn", 720, true],
 	["Buchty 540p", "res://scenes/buchty/buchty.tscn", 540, true],
 	["Buchty 720p, stojí", "res://scenes/buchty/buchty.tscn", 720, false],
+	["Nepozvaní 1080p", "res://scenes/nepozvani/nepozvani.tscn", 1080, true],
+	["Nepozvaní 720p", "res://scenes/nepozvani/nepozvani.tscn", 720, true],
 ]
 
 var rows: Array = []               # [name, fps, CPU ms, logic ms, actual lines]
@@ -90,6 +92,8 @@ func _load(path: String) -> void:
 		_scene.players = [99]
 		_scene.bot_count = 3
 		_scene._start_match()
+	elif _scene is NepozvaniGame:
+		_scene.demo()
 
 func _show_results() -> void:
 	finished = true
@@ -98,7 +102,7 @@ func _show_results() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 44)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("v_separation", 2)
 	grid.position = Vector2(64, 92)
 	_layer.add_child(grid)
 	for t in ["Test", "FPS", "CPU ms", "Logika ms", "Riadky"]:
@@ -109,7 +113,7 @@ func _show_results() -> void:
 	var info := Brand.label("%s\n%s, %d jadier, %s %s\nObrazovka %s, %d Hz, okno %s, TVPlay %s" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name() if OS.get_processor_name() != "" else OS.get_model_name(),
 		OS.get_processor_count(), OS.get_name(), OS.get_version(), DisplayServer.screen_get_size(), int(maxf(DisplayServer.screen_get_refresh_rate(), 0.0)), get_window().size,
 		ProjectSettings.get_setting("application/config/version")], Brand.TEXT, 20, Brand.SOFT)
-	info.position = Vector2(64, 528)
+	info.position = Vector2(64, 540)
 	_layer.add_child(info)
 	var back := Brand.label("OK: späť", Brand.TEXT_BOLD, 22)
 	back.position = Vector2(64, 634)
