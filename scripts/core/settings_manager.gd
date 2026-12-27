@@ -13,7 +13,7 @@ const DEFAULTS := {
 	"profile": 1,
 	"camera_distance": 1,
 	"vibration": true,
-	"show_fps": false,
+	"show_fps": true,   # test demo: frame rate visible while tuning graphics
 	"invert_camera_x": false,
 	"swap_jump_spin": false,
 }

@@ -101,6 +101,8 @@ func set_checkpoint(t: Transform3D) -> void:
 	checkpoint = t
 
 func has_ability(a: String) -> bool:
+	if LevelManager.info(level_id).get("abilities", []).has(a):
+		return true
 	return SaveManager.data.abilities.get(a, false)
 
 func complete_level() -> void:

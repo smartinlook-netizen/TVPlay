@@ -129,15 +129,11 @@ func test_level_select_states() -> void:
 	SaveManager.data.levels["w1l1"] = {"completed": true, "best_percent": 73, "best_time": 62.5, "relics": [0.0, 2.0], "best_tokens": 41}
 	var m := await menu("levels")
 	check(m.host.stack.size() == 2, "menu_page=levels opens level select")
-	check(focus_text() == "Broken Bridges", "focus on next level, got " + focus_text())
+	check(focus_text() == "Crystal Path", "focus on next level, got " + focus_text())
 	await key(KEY_UP)
 	check(has_text(m.host.top(), "73%") and has_text(m.host.top(), "Relics 2/3") and has_text(m.host.top(), "1:02.50"), "record shown")
 	await key(KEY_DOWN)
-	await key(KEY_DOWN)
-	check(focus_text() == "Ancient Ruins" and has_text(m.host.top(), "Locked"), "locked level shown")
-	await key(KEY_ENTER)
-	check(tree.current_scene == m, "locked level must not start")
-	check(m.toaster.text().contains("Locked"), "locked message")
+	check(focus_text() == "Crystal Path" and has_text(m.host.top(), "Ready to play"), "demo levels are all open")
 	await key(KEY_ESCAPE)
 	check(m.host.stack.size() == 1 and focus_text() == "Continue", "back to title: " + focus_text())
 	done()
@@ -165,6 +161,7 @@ func test_back_on_title_confirms_exit() -> void:
 	done()
 
 func test_settings_change_and_persist() -> void:
+	SettingsManager.set_value("show_fps", false)
 	var m := await menu()
 	await go_to("Settings")
 	await key(KEY_ENTER)

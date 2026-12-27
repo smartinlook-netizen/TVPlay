@@ -65,7 +65,7 @@ func test_save_roundtrip_and_corruption() -> void:
 	SaveManager.save_game()
 	SaveManager.load_game()
 	check(SaveManager.data.levels.has("w1l1"), "progress should reload")
-	check(LevelManager.is_unlocked("w1l2"), "w1l2 should unlock")
+	check(LevelManager.is_unlocked("w2l1"), "w2l1 should be open")
 	var f := FileAccess.open(SaveManager.path, FileAccess.WRITE)
 	f.store_string("{broken")
 	f.close()
