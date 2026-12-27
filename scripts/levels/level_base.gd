@@ -9,7 +9,7 @@ extends Node3D
 const THEMES := {
 	"jungle": {
 		"sky_top": Color("3fa9f5"), "sky_horizon": Color("c8f0ff"), "fog": Color("b7e4d8"), "fog_density": 0.006,
-		"ambient": Color("cfe8ff"), "ambient_energy": 0.34, "sun": Color("fff1d0"), "sun_energy": 0.68,
+		"ambient": Color("cfe8ff"), "ambient_energy": 0.54, "sun": Color("fff1d0"), "sun_energy": 1.1,
 		"grass": Color("479c30"), "dirt": Color("9a6a3c"), "stone": Color("a9a48f"), "stone_dark": Color("77735f"),
 		"wood": Color("a86f3d"), "leaf": Color("2f9e44"), "leaf2": Color("7ac943"), "water": Color("2bb3c0"), "music": "jungle",
 	},
@@ -21,7 +21,7 @@ const THEMES := {
 	},
 	"caves": {
 		"sky_top": Color("0d0b26"), "sky_horizon": Color("2a2458"), "fog": Color("241f52"), "fog_density": 0.016,
-		"ambient": Color("9a8cff"), "ambient_energy": 0.85, "sun": Color("b9c6ff"), "sun_energy": 0.75,
+		"ambient": Color("9a8cff"), "ambient_energy": 1.0, "sun": Color("b9c6ff"), "sun_energy": 1.0,
 		"grass": Color("5b5f9e"), "dirt": Color("3d3766"), "stone": Color("6e6aa8"), "stone_dark": Color("464275"),
 		"wood": Color("7a5a48"), "leaf": Color("2ec4b6"), "leaf2": Color("c77dff"), "water": Color("43e8ff"), "music": "caves",
 	},
@@ -89,15 +89,7 @@ func _on_completed(_results: Dictionary) -> void:
 	AudioManager.play("level_complete")
 
 func _make_environment() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = theme.sky_top
-	sky_mat.sky_horizon_color = theme.sky_horizon
-	sky_mat.ground_horizon_color = theme.sky_horizon
-	sky_mat.ground_bottom_color = theme.fog.darkened(0.3)
-	sky_mat.sun_angle_max = 8.0
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	var sky := LevelBase.simple_sky(theme.sky_top, theme.sky_horizon)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -114,12 +106,32 @@ func _make_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, 32, 0)
 	sun.light_color = theme.sun
-	sun.light_energy = theme.sun_energy
+	# Shadowed light is added in a second pass that comes out brighter.
+	sun.light_energy = theme.sun_energy * (0.7 if SettingsManager.shadows_enabled() else 1.0)
 	sun.shadow_enabled = SettingsManager.shadows_enabled()
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 32.0
 	sun.add_to_group("sun")
 	add_child(sun)
+	MeshKit.set_light(sun, env, theme.sky_horizon, SettingsManager.view_distance())
+
+## Two-colour sky; far cheaper per pixel than ProceduralSkyMaterial.
+static func simple_sky(top: Color, horizon: Color) -> Sky:
+	var sh := Shader.new()
+	sh.code = """shader_type sky;
+uniform vec3 top : source_color;
+uniform vec3 horizon : source_color;
+void sky() {
+	COLOR = mix(horizon, top, clamp(EYEDIR.y * 1.7, 0.0, 1.0));
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("top", top)
+	m.set_shader_parameter("horizon", horizon)
+	var sky := Sky.new()
+	sky.sky_material = m
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	return sky
 
 # ---------------------------------------------------------------- terrain ---
 
@@ -216,11 +228,19 @@ func block(center: Vector3, size: Vector3, style := "stone") -> StaticBody3D:
 ## Large flat plane far below: river, chasm mist.
 func water(y: float, z_center: float, length: float, width := 90.0) -> void:
 	var k := MeshKit.new()
-	k.box(Vector3.ZERO, Vector3(width, 0.1, length), theme.water)
+	LevelBase.sheet(k, Vector3.ZERO, width, length, theme.water)
 	var mi := k.instance()
 	mi.position = Vector3(0, y, z_center)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+## Flat surface split into tiles, because the TV shader works out fog per vertex.
+static func sheet(k: MeshKit, center: Vector3, width: float, length: float, color: Color) -> void:
+	var nx := maxi(1, int(width / 12.0))
+	var nz := maxi(1, int(length / 12.0))
+	for x in nx:
+		for z in nz:
+			k.quad_up(center + Vector3((x + 0.5) * width / nx - width / 2.0, 0.05, (z + 0.5) * length / nz - length / 2.0), Vector2(width / nx, length / nz), color)
 
 # ---------------------------------------------------------------- scenery ---
 
@@ -254,6 +274,6 @@ func _flush_scenery() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = 100.0
+		mmi.visibility_range_end = SettingsManager.view_distance() + 14.0
 		add_child(mmi)
 	_scenery.clear()

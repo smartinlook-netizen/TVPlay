@@ -10,6 +10,7 @@ static var _meshes := {}
 
 ## Mesh built once per key; `build` receives an empty MeshKit.
 static func mesh(key: String, build: Callable, glow := false) -> ArrayMesh:
+	key += "@%.2f" % MeshKit.detail
 	if not _meshes.has(key):
 		var k := MeshKit.new()
 		build.call(k)

@@ -17,14 +17,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	var t: Dictionary = LevelBase.THEMES.jungle
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = t.sky_top
-	sky_mat.sky_horizon_color = t.sky_horizon
-	sky_mat.ground_horizon_color = t.sky_horizon
-	sky_mat.ground_bottom_color = t.water
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	var sky := LevelBase.simple_sky(t.sky_top, t.sky_horizon)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -47,12 +40,13 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 30.0
 	sun.add_to_group("sun")
 	add_child(sun)
+	MeshKit.set_light(sun, env, t.sky_horizon, 160.0)
 
 	var k := MeshKit.new()
 	k.tube(Vector3(0, -0.2, -1.0), 4.3, 4.5, 0.4, t.grass, Vector3.ZERO, 28)
 	k.tube(Vector3(0, -1.8, -1.0), 1.2, 4.2, 2.9, t.dirt, Vector3.ZERO, 20)
 	k.tube(Vector3(0, 0.0, 0), 0.95, 0.9, 0.06, t.stone, Vector3.ZERO, 24)
-	k.box(Vector3(0, -3.6, -30), Vector3(140, 0.1, 100), t.water)
+	LevelBase.sheet(k, Vector3(0, -3.6, -30), 140, 100, t.water)
 	add_child(k.instance())
 
 	var props := [

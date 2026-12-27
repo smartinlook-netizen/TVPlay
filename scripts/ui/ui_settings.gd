@@ -3,9 +3,9 @@ extends RefCounted
 ## Settings, controls help, input test and confirm pages (menu and pause).
 
 const PROFILE_HELP := [
-	"Low: no shadows, lower 3D resolution, 30 FPS. For older TVs.",
-	"Standard: shadows, sharp picture, 60 FPS. Recommended.",
-	"High: smoother edges and up to 1080p 3D. For fast devices.",
+	"Low: smallest 3D resolution and shortest view. For slow TVs.",
+	"Standard: tuned for TVs, aims for 60 FPS. Recommended.",
+	"High: real shadows, 1080p 3D, long view. For fast devices only.",
 ]
 
 static func _volume_row(key: String, title: String) -> UISettingRow:

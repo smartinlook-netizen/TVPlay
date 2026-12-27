@@ -18,7 +18,12 @@ const DEFAULTS := {
 	"swap_jump_spin": false,
 }
 
+const AUTO_STEPS := [1.0, 0.83, 0.67, 0.55]
+
 var _fps_label: Label
+var _auto_step := 0
+var _auto_time := 0.0
+var _auto_frames := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -56,7 +61,11 @@ func particle_scale() -> float:
 	return [0.35, 0.7, 1.0][profile()]
 
 func shadows_enabled() -> bool:
-	return profile() != Profile.LOW
+	return profile() == Profile.HIGH
+
+## How far the world is drawn; it melts into the horizon colour before that.
+func view_distance() -> float:
+	return [62.0, 78.0, 160.0][profile()]
 
 func camera_distance() -> float:
 	return [6.0, 7.5, 9.5][clampi(get_value("camera_distance"), 0, 2)]
@@ -64,16 +73,49 @@ func camera_distance() -> float:
 func apply_graphics() -> void:
 	var p := profile()
 	var root := get_tree().root
-	var target_h: float = [600.0, 720.0, 1080.0][p]
-	var h := maxf(root.size.y, 1.0)
-	root.scaling_3d_scale = clampf(target_h / h, 0.4, 1.0)
+	MeshKit.set_rich(p == Profile.HIGH)
+	MeshKit.detail = [0.5, 0.65, 1.0][p]
+	_auto_step = 0
+	_apply_scale()
 	root.msaa_3d = Viewport.MSAA_2X if p == Profile.HIGH else Viewport.MSAA_DISABLED
-	Engine.max_fps = [30, 60, 60][p]
+	Engine.max_fps = 60
 	RenderingServer.directional_shadow_atlas_set_size([512, 1024, 2048][p], true)
 	get_tree().call_group("sun", "set", "shadow_enabled", shadows_enabled())
 
-func _process(_dt: float) -> void:
+func _apply_scale() -> void:
+	var root := get_tree().root
+	var target_h: float = [540.0, 720.0, 1080.0][profile()] * AUTO_STEPS[_auto_step]
+	root.scaling_3d_scale = clampf(target_h / maxf(root.size.y, 1.0), 0.2, 1.0)
+
+## Lowers the 3D resolution step by step while the TV cannot keep up. The menus
+## and texts stay sharp. If even the lowest step is slow, an even 30 FPS is
+## calmer to watch than an uneven 35 to 50.
+func _auto_tune(dt: float) -> void:
+	if not GameManager.running or get_tree().paused or DisplayServer.get_name() == "headless":
+		_auto_time = -2.0      # let loading settle first
+		_auto_frames = 0
+		return
+	_auto_time += dt
+	if _auto_time < 0.0:
+		return
+	_auto_frames += 1
+	if _auto_time < 1.5:
+		return
+	var fps := _auto_frames / _auto_time
+	_auto_time = 0.0
+	_auto_frames = 0
+	if Engine.max_fps == 60 and fps < 52.0:
+		if _auto_step < AUTO_STEPS.size() - 1:
+			_auto_step += 1
+			_apply_scale()
+		elif fps < 48.0:
+			Engine.max_fps = 30
+
+func _process(dt: float) -> void:
+	_auto_tune(dt)
 	var on: bool = get_value("show_fps") and GameManager.running
 	_fps_label.visible = on
 	if on:
-		_fps_label.text = "%d FPS  %d MB" % [Engine.get_frames_per_second(), int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)]
+		var root := get_tree().root
+		_fps_label.text = "%d FPS   %s %dp   logic %.0f ms\n%s" % [Engine.get_frames_per_second(), PROFILE_NAMES[profile()], int(root.size.y * root.scaling_3d_scale),
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.get_video_adapter_name()]

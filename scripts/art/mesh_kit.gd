@@ -7,31 +7,92 @@ extends RefCounted
 ## k.ball(Vector3.ZERO, Vector3(1, 0.8, 1), Color.RED)
 ## add_child(k.instance())
 
-static var _mat: StandardMaterial3D
-static var _glow: StandardMaterial3D
+## Segment multiplier set by the graphics profile. Affects meshes built afterwards.
+static var detail := 1.0
+
+static var _mat: ShaderMaterial
+static var _glow: ShaderMaterial
+static var _fast_shader: Shader
+static var _rich_shader: Shader
 
 var _v := PackedVector3Array()
 var _n := PackedVector3Array()
 var _c := PackedColorArray()
 var _i := PackedInt32Array()
 
-static func material() -> StandardMaterial3D:
+## TV shader: sun, sky light and fog are worked out per vertex, so each pixel
+## costs almost nothing. Light adds up in linear space, colours stay in sRGB
+## because that is what the Compatibility renderer writes. `lit` = 0 for glowing things.
+const FAST := """shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled, specular_disabled;
+uniform vec3 sun_dir = vec3(0.3, 0.8, 0.5);
+uniform vec3 sun_color = vec3(0.7);
+uniform vec3 ambient = vec3(0.3);
+uniform vec3 fog_color = vec3(0.7);
+uniform vec3 far_color = vec3(0.7);
+uniform float fog_density = 0.006;
+uniform float view_end = 160.0;
+uniform float lit = 1.0;
+varying vec3 shade;
+varying vec4 haze;
+void vertex() {
+	vec3 n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	vec3 light = pow(ambient * (1.0 + 0.2 * n.y) + sun_color * max(dot(n, sun_dir), 0.0), vec3(0.4545));
+	shade = COLOR.rgb * mix(vec3(1.0), light, lit);
+	float d = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	float fade = smoothstep(view_end * 0.6, view_end * 0.94, d);
+	haze = vec4(mix(fog_color, far_color, fade), max(1.0 - exp(-d * fog_density), fade));
+}
+void fragment() {
+	ALBEDO = mix(shade, haze.rgb, haze.a);
+}"""
+
+const RICH := """shader_type spatial;
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.25;
+}"""
+
+static func material() -> ShaderMaterial:
 	if _mat == null:
-		_mat = StandardMaterial3D.new()
-		_mat.vertex_color_use_as_albedo = true
-		_mat.vertex_color_is_srgb = true
-		_mat.roughness = 0.85
-		_mat.metallic_specular = 0.25
+		_fast_shader = Shader.new()
+		_fast_shader.code = FAST
+		_rich_shader = Shader.new()
+		_rich_shader.code = RICH
+		_mat = ShaderMaterial.new()
+		_mat.shader = _fast_shader
+		_glow = ShaderMaterial.new()
+		_glow.shader = _fast_shader
+		_glow.set_shader_parameter("lit", 0.0)
 	return _mat
 
 ## Unshaded variant for collectibles, crystals and telegraphs.
-static func glow_material() -> StandardMaterial3D:
-	if _glow == null:
-		_glow = StandardMaterial3D.new()
-		_glow.vertex_color_use_as_albedo = true
-		_glow.vertex_color_is_srgb = true
-		_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+static func glow_material() -> ShaderMaterial:
+	material()
 	return _glow
+
+## Rich = per-pixel light and real shadows (High profile only).
+static func set_rich(on: bool) -> void:
+	material().shader = _rich_shader if on else _fast_shader
+
+## Tells the TV shader about the scene's light. Call when a level or menu loads.
+static func set_light(sun: DirectionalLight3D, env: Environment, far_color: Color, view_end: float) -> void:
+	for m in [material(), glow_material()]:
+		var c := sun.light_color.srgb_to_linear() * sun.light_energy
+		m.set_shader_parameter("sun_dir", sun.basis.z)
+		m.set_shader_parameter("sun_color", Vector3(c.r, c.g, c.b))
+		c = env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+		m.set_shader_parameter("ambient", Vector3(c.r, c.g, c.b))
+		c = env.fog_light_color
+		m.set_shader_parameter("fog_color", Vector3(c.r, c.g, c.b))
+		c = far_color
+		m.set_shader_parameter("far_color", Vector3(c.r, c.g, c.b))
+		m.set_shader_parameter("fog_density", env.fog_density)
+		m.set_shader_parameter("view_end", view_end)
+
+static func _seg(n: int) -> int:
+	return maxi(mini(n, 5), int(round(n * detail)))
 
 ## Surface of revolution from a profile of (radius, height) points, bottom to top.
 func lathe(xf: Transform3D, profile: PackedVector2Array, color: Color, seg := 12, top_color: Variant = null) -> MeshKit:
@@ -54,14 +115,16 @@ func lathe(xf: Transform3D, profile: PackedVector2Array, color: Color, seg := 12
 			_c.append(col)
 	var flip := xf.basis.determinant() < 0.0
 	for r in rows - 1:
+		var low := profile[r].x > 0.0001       # false: the ring is a single point
+		var high := profile[r + 1].x > 0.0001
 		for s in seg:
 			var a := base + r * (seg + 1) + s
 			var b := a + seg + 1
 			# Godot front faces are clockwise.
-			if flip:
-				_i.append_array([a, b, a + 1, a + 1, b, b + 1])
-			else:
-				_i.append_array([a, a + 1, b, a + 1, b + 1, b])
+			if low:
+				_i.append_array([a, b, a + 1] if flip else [a, a + 1, b])
+			if high:
+				_i.append_array([a + 1, b, b + 1] if flip else [a + 1, b + 1, b])
 	return self
 
 static func _xf(pos: Vector3, rot_deg: Vector3, scl := Vector3.ONE) -> Transform3D:
@@ -70,7 +133,8 @@ static func _xf(pos: Vector3, rot_deg: Vector3, scl := Vector3.ONE) -> Transform
 
 ## Ellipsoid with half-extents `r`.
 func ball(pos: Vector3, r: Vector3, color: Color, rot_deg := Vector3.ZERO, seg := 12, top_color: Variant = null) -> MeshKit:
-	var rows := maxi(5, seg / 2 + 2)
+	seg = _seg(seg)
+	var rows := maxi(4 if detail < 0.9 else 5, seg / 2 + (1 if detail < 0.9 else 2))
 	var pr := PackedVector2Array()
 	for k in rows:
 		var a := -PI / 2.0 + PI * k / (rows - 1)
@@ -79,6 +143,7 @@ func ball(pos: Vector3, r: Vector3, color: Color, rot_deg := Vector3.ZERO, seg :
 
 ## Tapered cylinder centred on `pos`, along local Y, with closed rounded ends.
 func tube(pos: Vector3, bottom_r: float, top_r: float, height: float, color: Color, rot_deg := Vector3.ZERO, seg := 10, top_color: Variant = null) -> MeshKit:
+	seg = _seg(seg)
 	var h := height / 2.0
 	var bev := minf(minf(bottom_r, top_r) * 0.35, h * 0.5)
 	var pr := PackedVector2Array([
@@ -87,6 +152,7 @@ func tube(pos: Vector3, bottom_r: float, top_r: float, height: float, color: Col
 	return lathe(_xf(pos, rot_deg), pr, color, seg, top_color)
 
 func cone(pos: Vector3, radius: float, height: float, color: Color, rot_deg := Vector3.ZERO, seg := 10) -> MeshKit:
+	seg = _seg(seg)
 	var h := height / 2.0
 	var pr := PackedVector2Array([Vector2(0, -h), Vector2(radius, -h), Vector2(radius * 0.08, h), Vector2(0, h)])
 	return lathe(_xf(pos, rot_deg), pr, color, seg)
@@ -107,6 +173,16 @@ func box(pos: Vector3, size: Vector3, color: Color, rot_deg := Vector3.ZERO, top
 		_i.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
 	return self
 
+## Single upward-facing rectangle.
+func quad_up(center: Vector3, size: Vector2, color: Color) -> MeshKit:
+	var base := _v.size()
+	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		_v.append(center + Vector3(q.x * size.x, 0, q.y * size.y) * 0.5)
+		_n.append(Vector3.UP)
+		_c.append(color)
+	_i.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	return self
+
 ## Flat leaf / gill blade: a squashed, pointed ellipsoid from `from` to `to`.
 func blade(from: Vector3, to: Vector3, width: float, thick: float, color: Color) -> MeshKit:
 	var d := to - from
@@ -119,7 +195,7 @@ func blade(from: Vector3, to: Vector3, width: float, thick: float, color: Color)
 	var z := x.cross(y)
 	var xf := Transform3D(Basis(x * width, y * len, z * thick), from)
 	var pr := PackedVector2Array([Vector2(0, 0), Vector2(0.6, 0.15), Vector2(1, 0.45), Vector2(0.7, 0.75), Vector2(0, 1)])
-	return lathe(xf, pr, color, 6)
+	return lathe(xf, pr, color, 6 if detail > 0.9 else 4)
 
 func mesh(glow := false) -> ArrayMesh:
 	var m := ArrayMesh.new()

@@ -13,14 +13,11 @@ static func coin_mesh() -> ArrayMesh:
 		k.tube(Vector3.ZERO, 0.34, 0.34, 0.1, Color("f29f05"), Vector3(90, 0, 0), 16)
 		k.tube(Vector3.ZERO, 0.25, 0.25, 0.14, Color("ffd93d"), Vector3(90, 0, 0), 16)
 		for side in [-1.0, 1.0]:
-			k.ball(Vector3(0, 0, side * 0.07), Vector3(0.1, 0.1, 0.04), Color("fff6b0"), Vector3.ZERO, 10)
-			for i in 6:
-				var a := TAU * i / 6.0
-				k.ball(Vector3(cos(a) * 0.17, sin(a) * 0.17, side * 0.072), Vector3(0.035, 0.035, 0.02), Color("fff6b0"), Vector3.ZERO, 6))
+			k.ball(Vector3(0, 0, side * 0.07), Vector3(0.12, 0.12, 0.04), Color("fff6b0"), Vector3.ZERO, 8))
 	if _mat == null:
 		var sh := Shader.new()
 		sh.code = """shader_type spatial;
-render_mode unshaded;
+render_mode unshaded, fog_disabled;
 varying float shade;
 void vertex() {
 	float ph = NODE_POSITION_WORLD.x * 0.7 + NODE_POSITION_WORLD.z * 0.55;
@@ -36,7 +33,7 @@ void fragment() {
 }"""
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
-		m.surface_set_material(0, _mat)
+	m.surface_set_material(0, _mat)
 	return m
 
 func _ready() -> void:
@@ -50,7 +47,7 @@ func _ready() -> void:
 	_mi.mesh = coin_mesh()
 	_mi.position.y = FLOAT_Y
 	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mi.visibility_range_end = 70.0
+	_mi.visibility_range_end = SettingsManager.view_distance() * 0.6
 	add_child(_mi)
 	body_entered.connect(_on_body)
 	GameManager.register_token()

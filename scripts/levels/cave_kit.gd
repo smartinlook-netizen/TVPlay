@@ -256,7 +256,7 @@ func lake(z_near: float, z_far: float) -> void:
 	var length := z_near - z_far + 80.0
 	var z := (z_near + z_far) / 2.0
 	var k := MeshKit.new()
-	k.box(Vector3(0, WATER_Y, z), Vector3(100, 0.1, length), Color("123a63"))
+	LevelBase.sheet(k, Vector3(0, WATER_Y, z), 100, length, Color("123a63"))
 	for i in int(length * 0.9):
 		var at := Vector3(rng.randf_range(-30, 30), WATER_Y + 0.07, z + rng.randf_range(-length / 2.0, length / 2.0))
 		k.box(at, Vector3(rng.randf_range(0.8, 3.5), 0.02, 0.12), CYAN.darkened(rng.randf_range(0.15, 0.6)))
@@ -305,7 +305,7 @@ func _multi(mesh: Mesh, xfs: Array) -> void:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.visibility_range_end = 110.0
+	mmi.visibility_range_end = SettingsManager.view_distance() + 14.0
 	add_child(mmi)
 
 func _clear(x: float, z: float, margin: float) -> bool:

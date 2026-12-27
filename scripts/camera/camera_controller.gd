@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_to_group("camera_rig")
 	camera = Camera3D.new()
 	camera.fov = 62.0
-	camera.far = 160.0
+	camera.far = SettingsManager.view_distance()
 	camera.current = true
 	add_child(camera)
 

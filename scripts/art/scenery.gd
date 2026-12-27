@@ -5,7 +5,7 @@ extends RefCounted
 static var _cache := {}
 
 static func mesh(kind: String, variant: int, t: Dictionary) -> ArrayMesh:
-	var key := "%s%d%s%s" % [kind, variant, t.leaf.to_html(), t.stone.to_html()]
+	var key := "%s%d%s%s%.2f" % [kind, variant, t.leaf.to_html(), t.stone.to_html(), MeshKit.detail]
 	if _cache.has(key):
 		return _cache[key]
 	var k := MeshKit.new()
