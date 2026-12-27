@@ -27,6 +27,8 @@ var _bots := {}                    # bun id -> BuchtyBot
 var _down := {}                    # device -> button was down
 var _swallow := {}                 # device -> ignore until released
 var _dir_down := Vector2i.ZERO
+var _guest: Variant = null        # joined without pressing anything yet
+var _bots_chosen := false
 var _timer := 0.0
 var _acc := 0.0
 var _slow := 0.0
@@ -53,11 +55,16 @@ func _ready() -> void:
 	menu.add_child(host)
 	host.root_back.connect(_resume)
 	# Whoever opened the game from the dashboard is already in.
-	_join("keys" if InputManager.using_remote() else InputManager.last_joy)
+	_guest = "keys" if InputManager.using_remote() else InputManager.last_joy
+	_join(_guest)
+	PhoneServer.start()
+	PhoneServer.set_layout("BUCHNI!")
+	PhoneServer.changed.connect(_on_phones)
 	_to_lobby()
 
 func _exit_tree() -> void:
 	GameManager.running = false
+	PhoneServer.set_layout()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and host:
@@ -70,8 +77,40 @@ func _notification(what: int) -> void:
 
 func _devices() -> Array:
 	var d: Array = ["keys", "wasd"]
-	d.append_array(Input.get_connected_joypads())
+	d.append_array(InputManager.pads())
 	return d
+
+func _missing(d: Variant) -> bool:
+	return d is int and not d in InputManager.pads()
+
+## A phone that connects in the lobby plays at once.
+func _on_phones() -> void:
+	if state != State.LOBBY:
+		return
+	var before := players.duplicate()
+	players = players.filter(func(d: Variant) -> bool: return not PhoneServer.is_phone(d) or not _missing(d))
+	for d in PhoneServer.pads():
+		if d in players:
+			continue
+		if players.size() == 1 and players[0] is String and is_same(players[0], _guest):
+			# The remote only opened the game; the phone takes its place.
+			players.clear()
+			_guest = null
+		_join(d)
+		if players.size() > 1 and not _bots_chosen and not team_mode:
+			bot_count = 0
+	if players.is_empty():
+		_join("keys")
+	if players != before:
+		bot_count = clampi(bot_count, 0 if players.size() > 1 else 1, MAX - players.size())
+		AudioManager.play("extra_life")
+	_new_round(true)
+	_refresh_lobby()
+
+func _tell_phones() -> void:
+	for i in players.size():
+		if PhoneServer.is_phone(players[i]):
+			PhoneServer.tell(players[i], {"t": "you", "name": NAMES[i], "color": "#" + COLORS[i].darkened(0.12).to_html(false)})
 
 static func read_button(d: Variant) -> bool:
 	if d is String:
@@ -112,7 +151,7 @@ func _join(d: Variant) -> bool:
 func _device_name(d: Variant) -> String:
 	if d is String:
 		return "Ovládač TV" if d == "keys" else "Klávesy WASD + F"
-	return "Gamepad %d" % (int(d) + 1)
+	return "Mobil" if PhoneServer.is_phone(d) else "Gamepad %d" % (int(d) + 1)
 
 # ------------------------------------------------------------------ flow ---
 
@@ -125,7 +164,7 @@ func _to_lobby() -> void:
 	_lobby.visible = true
 	_big.text = ""
 	_small.text = ""
-	_refresh_lobby()
+	_on_phones()
 	AudioManager.music("menu")
 
 func _teams() -> Array:
@@ -239,8 +278,11 @@ func _poll_menu(_dt: float) -> void:
 		_down[d] = down
 		if not hit:
 			continue
+		_guest = null
 		if state == State.LOBBY:
 			if _join(d):
+				if players.size() == 2 and not _bots_chosen and not team_mode:
+					bot_count = 0
 				AudioManager.play("extra_life")
 				_new_round(true)
 				_refresh_lobby()
@@ -255,7 +297,10 @@ func _poll_menu(_dt: float) -> void:
 			return
 	if state != State.LOBBY:
 		return
-	var v := read_move(players[0])
+	var v := read_move("keys")
+	for d in players:
+		if v == Vector2.ZERO:
+			v = read_move(d)
 	var step := Vector2i(int(v.x > 0.5) - int(v.x < -0.5), int(v.y > 0.5) - int(v.y < -0.5))
 	if step != _dir_down:
 		_dir_down = step
@@ -270,6 +315,7 @@ func _poll_menu(_dt: float) -> void:
 				else:
 					bot_count = 1
 		if step != Vector2i.ZERO:
+			_bots_chosen = true
 			AudioManager.play("ui_move")
 			_new_round(true)
 			_refresh_lobby()
@@ -287,7 +333,7 @@ func _run_sim(dt: float, control: bool) -> void:
 				continue
 			if b.id < players.size():
 				var d: Variant = players[b.id]
-				if d is int and not d in Input.get_connected_joypads():
+				if _missing(d):
 					# Lost controller: the computer takes over for now.
 					if not _bots.has(b.id):
 						_bots[b.id] = BuchtyBot.new(b.id, 0.4)
@@ -337,7 +383,7 @@ func _show_event(e: Dictionary) -> void:
 
 func _rumble(b: BuchtySim.Bun, power: float, secs: float) -> void:
 	if b.id < players.size() and players[b.id] is int and SettingsManager.get_value("vibration"):
-		Input.start_joy_vibration(players[b.id], power * 0.6, power, secs)
+		InputManager.vibrate(players[b.id], power * 0.6, power, secs)
 
 # ----------------------------------------------------------------- pause ---
 
@@ -493,7 +539,7 @@ func _refresh_lobby() -> void:
 	_lobby.add_child(title)
 	_corner("OK / A: buchni     Podrž: chyť, pusti: hoď", 23, Color.WHITE, 0, -30)
 	if players.size() < MAX:
-		_corner("Ďalší hráč: stlač A na gamepade", 23, Color("ffe14d"), 0, -62)
+		_corner("Ďalší hráč: naskenuj QR alebo stlač A na gamepade", 23, Color("ffe14d"), 0, -62)
 	_corner("OK / A: začať", 34, Color("ffe14d"), 1, -44)
 	var col := VBoxContainer.new()
 	col.anchor_left = 0.95
@@ -506,6 +552,13 @@ func _refresh_lobby() -> void:
 		var l := _text(row, Brand.TEXT_BOLD, 25, Color.WHITE, 9)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		col.add_child(l)
+	_tell_phones()
+	if players.size() < MAX:
+		var card := QrCard.make(330.0)
+		card.set_anchors_preset(Control.PRESET_CENTER)
+		card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		card.grow_vertical = Control.GROW_DIRECTION_BOTH
+		_lobby.add_child(card)
 	# Name tags float over the buns.
 	for b in sim.buns:
 		var tag := _text(NAMES[b.id] + "\n" + (_device_name(players[b.id]) if b.id < players.size() else "Počítač"), Brand.TEXT_BOLD, 21, COLORS[b.id].lightened(0.45), 9)

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="sk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d1420"><link rel="icon" href="data:,"><title>TVPlay ovládač</title>
+<style>
+:root{--c:#ff5240;--ink:#1d1420}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:var(--ink);color:#fff;
+ font:600 17px/1.35 system-ui,-apple-system,Roboto,sans-serif}
+body{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;align-items:center;gap:12px;padding:0 max(16px,env(safe-area-inset-left));pointer-events:none}
+header svg{width:58px;height:38px}#who{font-size:20px;font-weight:800}#ms{margin-left:auto;opacity:.65;font-size:14px}
+button{font:inherit;color:#fff;border:0;border-radius:14px;touch-action:none}
+#menu{pointer-events:auto;background:rgba(255,255,255,.16);min-height:44px;padding:0 18px}
+#pad{position:absolute;inset:0;display:flex}
+#stick{flex:1;position:relative}
+#base,#knob{position:absolute;border-radius:50%;transform:translate(-50%,-50%);left:50%;top:58%;pointer-events:none}
+#base{width:170px;height:170px;background:rgba(255,255,255,.1)}#knob{width:78px;height:78px;background:#fff}
+#acts{flex:1;position:relative}
+.act{position:absolute;border-radius:50%;background:var(--c);font-weight:800;padding:0;transition:transform .05s}
+.act.on{transform:scale(.92);filter:brightness(1.25)}
+#a{font-size:30px}#b,#x{font-size:24px;background:rgba(255,255,255,.2)}
+.many #a{width:128px;height:128px;right:26px;top:58%;margin-top:-40px}
+.many #x{width:92px;height:92px;right:146px;top:58%;margin-top:-76px}
+.many #b{width:72px;height:72px;right:46px;top:58%;margin-top:-134px}
+.one #b,.one #x{display:none}
+.one #a{inset:86px 14px 14px 14px;border-radius:32px;font-size:34px}
+#cover{position:absolute;inset:0;z-index:5;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;text-align:center}
+#cover svg{width:176px;height:115px}#cover p{margin:0;font-size:21px;max-width:20em}
+#cover form{display:none;gap:10px}#cover input{font:inherit;font-size:30px;width:5.2em;text-align:center;letter-spacing:.18em;border:0;border-radius:14px;padding:8px;-webkit-user-select:text;user-select:text}
+#cover button{background:var(--c);padding:0 24px;min-height:52px;font-size:19px}#again{display:none}
+[hidden]{display:none!important}
+@media (orientation:portrait){#pad{flex-direction:column-reverse}#base,#knob{top:50%}.one #a{inset:80px 14px 6px 14px}}
+@media (prefers-reduced-motion:reduce){.act{transition:none}}
+</style></head><body>
+<header><svg xmlns="http://www.w3.org/2000/svg" width="220" height="144" viewBox="0 0 220 144"><g>
+<rect x="38" y="4" width="46" height="26" rx="12" fill="#ffd9d3"/><rect x="136" y="4" width="46" height="26" rx="12" fill="#ffd9d3"/>
+<path d="M62 14 H158 C188 14 202 44 209 92 C214 126 198 142 180 137 C162 132 156 112 140 107 H80 C64 112 58 132 40 137 C22 142 6 126 11 92 C18 44 32 14 62 14 Z" fill="#ffffff"/>
+<circle cx="69" cy="62" r="34" fill="#ff5240"/><circle cx="151" cy="62" r="34" fill="#ff5240"/>
+<path d="M53 48 H85 M69 48 V79" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M136 47 L151 78 L166 47" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg><span id="who"></span><span id="ms"></span><button id="menu">Pauza</button></header>
+<main id="pad" class="many"><div id="stick"><div id="base"></div><div id="knob"></div></div>
+<div id="acts"><button id="b" class="act">B</button><button id="x" class="act">X</button><button id="a" class="act">A</button></div></main>
+<div id="cover"><svg xmlns="http://www.w3.org/2000/svg" width="220" height="144" viewBox="0 0 220 144"><g>
+<rect x="38" y="4" width="46" height="26" rx="12" fill="#ffd9d3"/><rect x="136" y="4" width="46" height="26" rx="12" fill="#ffd9d3"/>
+<path d="M62 14 H158 C188 14 202 44 209 92 C214 126 198 142 180 137 C162 132 156 112 140 107 H80 C64 112 58 132 40 137 C22 142 6 126 11 92 C18 44 32 14 62 14 Z" fill="#ffffff"/>
+<circle cx="69" cy="62" r="34" fill="#ff5240"/><circle cx="151" cy="62" r="34" fill="#ff5240"/>
+<path d="M53 48 H85 M69 48 V79" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M136 47 L151 78 L166 47" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg><p id="msg">Pripájam sa k televízoru…</p>
+<form id="f"><input id="k" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Kód z televízora"><button>Pripojiť</button></form>
+<button id="again">Skúsiť znova</button></div>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),A=0,B=1,X=2,START=6;
+let store={};try{store=localStorage}catch(e){}
+const fresh=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),n=>(n%36).toString(36)).join("");
+const id=store.tvplay||(store.tvplay=fresh());
+let code=new URLSearchParams(location.search).get("k")||"",ws=null,ready=false,stopped=false,tries=0,timer=0;
+function say(t,o={}){$("cover").hidden=!t;$("msg").textContent=t||"";$("f").style.display=o.ask?"flex":"none";$("again").style.display=o.again?"block":"none"}
+function send(t){if(ready&&ws.readyState===1)ws.send(t)}
+function connect(){
+ clearTimeout(timer);
+ if(!code){say("Napíš kód, ktorý vidíš na televízore",{ask:1});return}
+ stopped=false;ready=false;
+ const s=ws=new WebSocket("ws://"+location.hostname+":{{WS_PORT}}/");
+ const late=setTimeout(()=>s.close(),4000);
+ s.onopen=()=>{clearTimeout(late);s.send("j,"+code+","+id)};
+ s.onmessage=e=>{
+  if(s!==ws)return;
+  if(e.data[0]==="p"){$("ms").textContent=Math.max(1,Math.round(performance.now()-parseFloat(e.data.slice(2))))+" ms";return}
+  const m=JSON.parse(e.data);
+  if(m.t==="ok"){ready=true;tries=0;say("")}
+  else if(m.t==="bad"){stopped=true;code="";say("Tento kód už neplatí. Napíš kód, ktorý je teraz na televízore.",{ask:1})}
+  else if(m.t==="full"){stopped=true;say("Hrajú už štyri mobily. Skús to, keď sa niekto odpojí.",{again:1})}
+  else if(m.t==="you"){$("who").textContent=m.name;document.documentElement.style.setProperty("--c",m.color||"#ff5240")}
+  else if(m.t==="layout"){$("pad").className=m.one?"one":"many";$("a").textContent=m.one||"A"}
+  else if(m.t==="buzz"&&navigator.vibrate)navigator.vibrate(m.ms)
+ };
+ s.onclose=()=>{clearTimeout(late);if(s!==ws||stopped)return;ready=false;reset();tries++;
+  if(tries>3)say("Televízor neodpovedá. Skontroluj, či je TVPlay zapnuté a mobil je na rovnakej Wi-Fi.",{again:1});
+  else say("Pripájam sa k televízoru…");
+  timer=setTimeout(connect,Math.min(700*tries,3000))}
+}
+$("f").onsubmit=e=>{e.preventDefault();code=$("k").value.trim();$("k").blur();connect()};
+$("again").onclick=()=>{tries=0;connect()};
+// Stick: starts wherever the thumb lands.
+const st=$("stick"),R=64;let sp=null,ox=0,oy=0,lx=0,ly=0;
+function place(e,x,y){e.style.left=x+"px";e.style.top=y+"px"}
+function stick(x,y,force){if(force||Math.hypot(x-lx,y-ly)>.03){lx=x;ly=y;send("s,"+x.toFixed(2)+","+y.toFixed(2))}}
+st.onpointerdown=e=>{if(sp!==null)return;sp=e.pointerId;st.setPointerCapture(sp);const r=st.getBoundingClientRect();
+ ox=Math.min(Math.max(e.clientX-r.left,85),r.width-85);oy=Math.min(Math.max(e.clientY-r.top,85),r.height-85);place($("base"),ox,oy);move(e);full()};
+function move(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-ox)/R,y=(e.clientY-r.top-oy)/R;const l=Math.hypot(x,y);
+ if(l>1){x/=l;y/=l}place($("knob"),ox+x*R,oy+y*R);l<.18?stick(0,0,lx||ly):stick(x,y)}
+st.onpointermove=e=>{if(e.pointerId===sp)move(e)};
+function letGo(){sp=null;for(const i of["base","knob"])$(i).style.left=$(i).style.top="";stick(0,0,true)}
+st.onpointerup=st.onpointercancel=e=>{if(e.pointerId===sp)letGo()};
+const held=new Set();
+function bind(el,b){
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);el.classList.add("on");held.add(b);send("d,"+b);if(navigator.vibrate)navigator.vibrate(12)};
+ el.onpointerup=el.onpointercancel=()=>{if(held.delete(b)){el.classList.remove("on");send("u,"+b)}}}
+bind($("a"),A);bind($("b"),B);bind($("x"),X);bind($("menu"),START);
+function reset(){letGo();for(const b of held)send("u,"+b);held.clear();document.querySelectorAll(".on").forEach(e=>e.classList.remove("on"))}
+function full(){const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:"hide"}).catch(()=>{})}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)reset();else if(!stopped&&(!ws||ws.readyState>1)){tries=0;connect()}});
+document.addEventListener("contextmenu",e=>e.preventDefault());
+setInterval(()=>send("p,"+performance.now().toFixed(1)),1000);
+connect();
+</script></body></html>

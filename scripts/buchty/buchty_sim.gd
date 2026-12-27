@@ -74,7 +74,7 @@ var _pin_struck: Array[Bun] = []
 
 func setup(teams: Array, seed_value := 0) -> void:
 	rng.seed = seed_value
-	var spots := [Vector2(-4.2, 1.2), Vector2(4.2, -1.2), Vector2(-1.0, 2.3), Vector2(1.0, -2.3)]
+	var spots := [Vector2(-4.2, 1.6), Vector2(4.2, -1.9), Vector2(-4.4, -1.9), Vector2(4.4, 1.9)]
 	for i in teams.size():
 		var b := Bun.new()
 		b.id = i

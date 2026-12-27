@@ -117,7 +117,19 @@ func camera_vector() -> Vector2:
 
 func rumble(weak: float, strong: float, time: float) -> void:
 	if device == Device.GAMEPAD and SettingsManager.get_value("vibration"):
-		Input.start_joy_vibration(last_joy, weak, strong, time)
+		vibrate(last_joy, weak, strong, time)
+
+## Shakes one controller; phones buzz.
+func vibrate(pad: int, weak: float, strong: float, time: float) -> void:
+	if PhoneServer.is_phone(pad):
+		PhoneServer.buzz(pad, time)
+	else:
+		Input.start_joy_vibration(pad, weak, strong, time)
+
+## Every controller that can play now, phones included.
+func pads() -> Array:
+	var all := Input.get_connected_joypads() as Array
+	return all + PhoneServer.pads()
 
 ## Short label for on-screen prompts.
 func prompt(action: String) -> String:

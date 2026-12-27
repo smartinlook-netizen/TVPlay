@@ -148,7 +148,7 @@ func _build_page() -> UIPage:
 	bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.body.add_child(bar)
-	for e in [["Ovládače", func(): host.push(UISettings.controls(host))], ["Nastavenia", func(): host.push(UISettings.settings(host, toaster))]]:
+	for e in [["Ovládače", func(): host.push(UISettings.controls(host))], ["Nastavenia", func(): host.push(UISettings.settings(host, toaster))], ["Mobil", func(): host.push(_phone_page())]]:
 		var b := _top_button(e[0], e[1])
 		bar.add_child(b)
 		top_buttons.append(b)
@@ -206,6 +206,33 @@ func _build_page() -> UIPage:
 		tiles.append(t)
 	p.first_focus = tiles[0]
 	p.ready.connect(_wire_focus)
+	return p
+
+## Big QR code: scanned from the sofa, it turns a phone into a controller.
+func _phone_page() -> UIPage:
+	var p := UIPage.new(0.72)
+	p.overlay = true
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 56)
+	p.center(row)
+	row.add_child(QrCard.make(430.0))
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 20)
+	row.add_child(col)
+	var head := Brand.label("Mobil ako\novládač", Brand.DISPLAY, 46)
+	head.add_theme_constant_override("line_spacing", -6)
+	col.add_child(head)
+	col.add_child(Brand.label("1. Pripoj mobil na rovnakú Wi-Fi.\n2. Namier fotoaparát na QR kód.\n3. Otvor odkaz a hraj.", Brand.TEXT, 26))
+	var status := Brand.label("", Brand.TEXT_BOLD, 26, Color("ffe14d"))
+	col.add_child(status)
+	var refresh := func() -> void: status.text = "Pripojené mobily: %d" % PhoneServer.pads().size()
+	refresh.call()
+	PhoneServer.changed.connect(refresh)
+	p.tree_exited.connect(func() -> void: PhoneServer.changed.disconnect(refresh))
+	var ok := UITheme.button("Hotovo", func() -> void: host.pop())
+	col.add_child(ok)
+	p.first_focus = ok
 	return p
 
 func _top_button(text: String, action: Callable) -> Button:
