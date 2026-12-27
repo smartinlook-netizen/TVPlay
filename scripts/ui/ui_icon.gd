@@ -12,6 +12,29 @@ const FACE := "res://assets/ui/tavi_face.png"
 # Kept referenced: a texture freed after _draw() renders as a white square.
 static var _face: Texture2D
 
+# Each icon is several polygons, hence several draw calls. It is drawn once into
+# a small texture and reused.
+static var _baked := {}
+var _is_stamp := false
+
+func _bake() -> Texture2D:
+	var key := "%s/%s" % [kind, filled]
+	if not _baked.has(key):
+		var vp := SubViewport.new()
+		vp.size = Vector2i(128, 128)
+		vp.transparent_bg = true
+		vp.disable_3d = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var stamp := UIIcon.new()
+		stamp.kind = kind
+		stamp.filled = filled
+		stamp._is_stamp = true
+		stamp.size = Vector2(128, 128)
+		vp.add_child(stamp)
+		get_tree().root.add_child.call_deferred(vp)
+		_baked[key] = vp
+	return (_baked[key] as SubViewport).get_texture() if (_baked[key] as SubViewport).is_inside_tree() else null
+
 static func make(k: String, size_px := 40.0, on := true) -> UIIcon:
 	var i := UIIcon.new()
 	i.kind = k
@@ -36,6 +59,12 @@ func _shape(points: PackedVector2Array, fill: Color, line: Color, w: float) -> v
 
 func _draw() -> void:
 	var s := minf(size.x, size.y)
+	if not _is_stamp:
+		var t := _bake()
+		if t:
+			draw_texture_rect(t, Rect2(0, 0, s, s), false)
+			return
+		queue_redraw.call_deferred()
 	var w := maxf(s * 0.07, 2.0)
 	var line := UITheme.NAVY
 	var off := Color(0.25, 0.29, 0.45, 0.85)

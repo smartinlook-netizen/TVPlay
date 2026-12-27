@@ -24,10 +24,15 @@ var _fps_label: Label
 var _auto_step := 0
 var _auto_time := 0.0
 var _auto_frames := 0
+var _auto_first_fps := 0.0
+var _auto_done := false
+var _tuned_profile := -1
+var _surface := 0
+var forced_lines := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().root.size_changed.connect(apply_graphics)
+	get_tree().root.size_changed.connect(_apply_scale)
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	_fps_label = Label.new()
@@ -75,23 +80,42 @@ func apply_graphics() -> void:
 	var root := get_tree().root
 	MeshKit.set_rich(p == Profile.HIGH)
 	MeshKit.detail = [0.5, 0.65, 1.0][p]
-	_auto_step = 0
+	if p != _tuned_profile:
+		_tuned_profile = p
+		_auto_step = 0
+		_auto_done = false
+		Engine.max_fps = 60
 	_apply_scale()
 	root.msaa_3d = Viewport.MSAA_2X if p == Profile.HIGH else Viewport.MSAA_DISABLED
-	Engine.max_fps = 60
 	RenderingServer.directional_shadow_atlas_set_size([512, 1024, 2048][p], true)
 	get_tree().call_group("sun", "set", "shadow_enabled", shadows_enabled())
 
+## 3D lines wanted now. The whole picture is drawn with at least 540 lines so
+## that text stays readable; below that only the 3D part shrinks further.
 func _apply_scale() -> void:
+	var lines: float = forced_lines if forced_lines > 0.0 else [540.0, 720.0, 1080.0][profile()] * AUTO_STEPS[_auto_step]
+	_set_surface(int(maxf(lines, 540.0)))
 	var root := get_tree().root
-	var target_h: float = [540.0, 720.0, 1080.0][profile()] * AUTO_STEPS[_auto_step]
-	root.scaling_3d_scale = clampf(target_h / maxf(root.size.y, 1.0), 0.2, 1.0)
+	var k := clampf(lines / maxf(root.size.y, 1.0), 0.2, 1.0)
+	root.scaling_3d_scale = 1.0 if k > 0.97 else k
 
-## Lowers the 3D resolution step by step while the TV cannot keep up. The menus
-## and texts stay sharp. If even the lowest step is slow, an even 30 FPS is
-## calmer to watch than an uneven 35 to 50.
+func _set_surface(lines: int) -> void:
+	if lines == _surface or not Engine.has_singleton("AndroidRuntime"):
+		return
+	_surface = lines
+	var activity: Variant = Engine.get_singleton("AndroidRuntime").getActivity()
+	if activity:
+		activity.setRenderHeight(lines)
+
+## Used by the performance test; 0 returns to normal.
+func force_lines(lines: float) -> void:
+	forced_lines = lines
+	_apply_scale()
+
+## Lowers the resolution step by step while the TV cannot keep up. If that does
+## not help, the processor is the limit and the sharp picture comes back.
 func _auto_tune(dt: float) -> void:
-	if not GameManager.running or get_tree().paused or DisplayServer.get_name() == "headless":
+	if _auto_done or forced_lines > 0.0 or not GameManager.running or get_tree().paused or DisplayServer.get_name() == "headless":
 		_auto_time = -2.0      # let loading settle first
 		_auto_frames = 0
 		return
@@ -102,14 +126,19 @@ func _auto_tune(dt: float) -> void:
 	if _auto_time < 1.5:
 		return
 	var fps := _auto_frames / _auto_time
-	_auto_time = 0.0
+	_auto_time = -0.3
 	_auto_frames = 0
-	if Engine.max_fps == 60 and fps < 52.0:
-		if _auto_step < AUTO_STEPS.size() - 1:
-			_auto_step += 1
-			_apply_scale()
-		elif fps < 48.0:
-			Engine.max_fps = 30
+	if fps >= 54.0:
+		return
+	if _auto_step == 0:
+		_auto_first_fps = fps
+	if _auto_step < AUTO_STEPS.size() - 1:
+		_auto_step += 1
+	else:
+		_auto_done = true
+		if fps < _auto_first_fps * 1.12:
+			_auto_step = 0
+	_apply_scale()
 
 func _process(dt: float) -> void:
 	_auto_tune(dt)
@@ -117,5 +146,5 @@ func _process(dt: float) -> void:
 	_fps_label.visible = on
 	if on:
 		var root := get_tree().root
-		_fps_label.text = "%d FPS   %s %dp   logic %.0f ms\n%s" % [Engine.get_frames_per_second(), PROFILE_NAMES[profile()], int(root.size.y * root.scaling_3d_scale),
-			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.get_video_adapter_name()]
+		_fps_label.text = "%d FPS   %s %dp   CPU %.0f ms   logic %.0f ms\n%s" % [Engine.get_frames_per_second(), PROFILE_NAMES[profile()], int(root.size.y * root.scaling_3d_scale),
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.get_video_adapter_name()]

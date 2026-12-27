@@ -4,7 +4,7 @@ extends Node
 ## number from FIRST_PAD up and sends ordinary joypad events, so menus and
 ## games need no special code. Nothing leaves the local network.
 ##
-## Text messages, phone -> TV:  j,<code>,<client id> | s,<x>,<y> | d,<button> | u,<button> | p,<time>
+## Text messages, phone -> TV:  j,<code>,<client id> | s,<x>,<y> | d,<button> | u,<button> | p,<time> | k (keeps the radio awake)
 ## TV -> phone: JSON with "t": ok, bad, full, you, layout, buzz; or p,<time>
 
 signal changed
@@ -151,6 +151,9 @@ func _process(_dt: float) -> void:
 		if p.socket:
 			_listen(p, now)
 		_apply(p, now)
+	# Otherwise the events would wait for the next frame.
+	if not phones.is_empty():
+		Input.flush_buffered_events()
 
 ## Tiny web server: any address gets the controller page.
 func _serve(r: Array, now: int) -> bool:

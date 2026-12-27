@@ -106,5 +106,7 @@ function full(){const d=document.documentElement;if(!document.fullscreenElement&
 document.addEventListener("visibilitychange",()=>{if(document.hidden)reset();else if(!stopped&&(!ws||ws.readyState>1)){tries=0;connect()}});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 setInterval(()=>send("p,"+performance.now().toFixed(1)),1000);
+// Wi-Fi radios doze between messages, which adds up to 300 ms. A steady trickle keeps them awake.
+setInterval(()=>{if(!document.hidden)send("k")},40);
 connect();
 </script></body></html>

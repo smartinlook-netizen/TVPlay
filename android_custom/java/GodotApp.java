@@ -1,8 +1,13 @@
 package com.godot.game;
 
+import android.content.Context;
+import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.SurfaceView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
@@ -27,6 +32,55 @@ public class GodotApp extends GodotActivity {
 			godot.setSystemBarsAppearance();
 		}
 	};
+
+	private WifiManager.WifiLock wifiLock;
+
+	/**
+	 * Called from GDScript. Renders everything, menus included, at this many
+	 * lines and lets the display hardware enlarge it. Drawing and copying a
+	 * full 1080p picture is what slow TV chips struggle with most.
+	 */
+	public void setRenderHeight(int lines) {
+		runOnUiThread(() -> {
+			try {
+				SurfaceView view = getGodot().getRenderView().getView();
+				int w = view.getWidth();
+				int h = view.getHeight();
+				if (w <= 0 || h <= 0 || lines >= h) {
+					view.getHolder().setSizeFromLayout();
+				} else {
+					view.getHolder().setFixedSize(Math.round(lines * (float) w / h / 2f) * 2, lines);
+				}
+			} catch (Exception e) {
+				Log.w("TVPlay", "Could not change the render size", e);
+			}
+		});
+	}
+
+	/** Keeps the Wi-Fi radio awake, or phone controllers lag by up to 300 ms. */
+	private void holdWifi(boolean on) {
+		try {
+			if (wifiLock == null) {
+				WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+				int mode = Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+				wifiLock = wifi.createWifiLock(mode, "tvplay:phones");
+				wifiLock.setReferenceCounted(false);
+			}
+			if (on) {
+				wifiLock.acquire();
+			} else {
+				wifiLock.release();
+			}
+		} catch (Exception e) {
+			Log.w("TVPlay", "No Wi-Fi lock", e);
+		}
+	}
+
+	@Override
+	public void onPause() {
+		holdWifi(false);
+		super.onPause();
+	}
 
 	@Override
 	public boolean dispatchKeyEvent(KeyEvent event) {
@@ -68,6 +122,7 @@ public class GodotApp extends GodotActivity {
 	public void onResume() {
 		super.onResume();
 		updateWindowAppearance.run();
+		holdWifi(true);
 	}
 
 	@Override

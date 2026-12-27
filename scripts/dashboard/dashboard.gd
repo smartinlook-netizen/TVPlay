@@ -148,7 +148,7 @@ func _build_page() -> UIPage:
 	bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.body.add_child(bar)
-	for e in [["Ovládače", func(): host.push(UISettings.controls(host))], ["Nastavenia", func(): host.push(UISettings.settings(host, toaster))], ["Mobil", func(): host.push(_phone_page())]]:
+	for e in [["Ovládače", func(): host.push(UISettings.controls(host))], ["Nastavenia", func(): host.push(UISettings.settings(host, toaster))], ["Mobil", func(): host.push(_phone_page())], ["Test výkonu", func(): _leave(LevelManager.goto_benchmark)]]:
 		var b := _top_button(e[0], e[1])
 		bar.add_child(b)
 		top_buttons.append(b)

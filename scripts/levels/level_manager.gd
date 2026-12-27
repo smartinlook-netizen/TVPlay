@@ -61,3 +61,7 @@ func goto_dashboard() -> void:
 func goto_buchty() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred("res://scenes/buchty/buchty.tscn")
+
+func goto_benchmark() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred("res://scenes/dashboard/benchmark.tscn")

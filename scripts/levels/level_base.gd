@@ -244,12 +244,12 @@ static func sheet(k: MeshKit, center: Vector3, width: float, length: float, colo
 
 # ---------------------------------------------------------------- scenery ---
 
-## Instanced scenery (one draw call per kind and Z chunk). No collision.
+## Scenery, merged into one mesh per stretch and side of the path. No collision.
 ## kinds: tree, palm, bush, fern, rock, flower, mushroom, crystal, pillar,
 ##        broken_pillar, arch, stalagmite, stalactite, vine, cliff
 func deco(kind: String, pos: Vector3, scale := 1.0, yaw := -1000.0) -> void:
 	var variant := rng.randi() % 2
-	var key := "%s/%d/%d" % [kind, variant, int(floor(pos.z / 24.0))]
+	var key := "%s/%d/%d/%d" % [kind, variant, int(floor(pos.z / 24.0)), int(pos.x > 0.0)]
 	if not _scenery.has(key):
 		_scenery[key] = {"mesh": Scenery.mesh(kind, variant, theme), "xf": []}
 	var y := deg_to_rad(yaw) if yaw > -999.0 else rng.randf() * TAU
@@ -263,17 +263,23 @@ func scatter(kinds: Array, z_start: float, z_end: float, inner: float, outer: fl
 		deco(kinds[rng.randi() % kinds.size()], pos, scale * rng.randf_range(0.8, 1.35))
 
 func _flush_scenery() -> void:
-	for key in _scenery:
+	# Everything shares one or two materials, so a whole stretch is one draw call.
+	var merged := {}
+	for key: String in _scenery:
 		var e: Dictionary = _scenery[key]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = e.mesh
-		mm.instance_count = e.xf.size()
-		for i in e.xf.size():
-			mm.set_instance_transform(i, e.xf[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mmi.visibility_range_end = SettingsManager.view_distance() + 14.0
-		add_child(mmi)
+		var mat: Material = e.mesh.surface_get_material(0)
+		var parts := key.split("/")
+		var chunk := "%s/%s/%d" % [parts[2], parts[3], int(mat == MeshKit.glow_material())]
+		if not merged.has(chunk):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			merged[chunk] = [st, mat]
+		for xf: Transform3D in e.xf:
+			(merged[chunk][0] as SurfaceTool).append_from(e.mesh, 0, xf)
+	for chunk in merged:
+		var mi := MeshInstance3D.new()
+		mi.mesh = merged[chunk][0].commit()
+		mi.mesh.surface_set_material(0, merged[chunk][1])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 	_scenery.clear()
