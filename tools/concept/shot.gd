@@ -10,8 +10,9 @@ func _run() -> void:
 	set.set_value("profile", 2)
 	set.set_value("show_fps", false)
 	root.msaa_3d = Viewport.MSAA_4X
-	var s: Node = load("res://tools/concept/%s.gd" % ("hall" if a[0] in ["hall", "slap"] else a[0])).new()
-	if a[0] in ["hall", "slap"]:
+	var scenes := {"hall": "hall", "slap": "hall", "yard": "farm", "hero": "farm"}
+	var s: Node = load("res://tools/concept/%s.gd" % scenes.get(a[0], a[0])).new()
+	if scenes.has(a[0]):
 		s.mode = a[0]
 	root.add_child(s)
 	for i in 4:
