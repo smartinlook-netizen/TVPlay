@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures from the real game, HUD hidden: folder profile(0-2). Run with --fixed-fps 60; the waits are not drawn.
+## Pictures from the real game: folder profile(0-2) [hud] [plain = no textures]. Run with --fixed-fps 60; the waits are not drawn.
 func _initialize(): _run.call_deferred()
 func _run():
 	await process_frame
@@ -7,11 +7,13 @@ func _run():
 	var sm = root.get_node("SettingsManager")
 	sm.set_value("show_fps", false)
 	sm.set_value("profile", int(a[1]))
+	sm.set_value("textures", not "plain" in a)
 	change_scene_to_file("res://scenes/pol_kona/pol_kona.tscn")
 	for i in 5: await process_frame
 	var g = current_scene
+	seed(5)
 	g.demo()
-	g._hud.visible = a.size() > 2
+	g._hud.visible = "hud" in a
 	var n := 0
 	for at in [Vector2(-24, 0.6), Vector2(-9, 1.5), Vector2(5, 2.6), Vector2(24, -2.4), Vector2(22, 8.4), Vector2(-21, 10.6), Vector2(3, 10)]:
 		g.sim._place(at)

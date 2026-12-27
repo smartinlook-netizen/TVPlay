@@ -58,7 +58,7 @@ func _ready() -> void:
 		add_child(v)
 		_guards.append(v)
 	MeshKit.set_light(village.lights[0], village.lights[1], village.lights[2], village.lights[3],
-		_guards.map(func(v: WeddingGuest) -> ShaderMaterial: return v.material) + [horse.material])
+		_guards.map(func(v: WeddingGuest) -> ShaderMaterial: return v.material) + [horse.material, village.floor_material])
 	_make_shadows()
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -86,7 +86,7 @@ func _notification(what: int) -> void:
 			_open_pause()
 
 static func _hat() -> MeshInstance3D:
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.STRAW)
 	var xf := Transform3D(Basis.from_euler(Vector3(-0.12, 0, 0.06)), Vector3(0, 1.98, -0.02))
 	k.lathe(xf, PackedVector2Array([Vector2(0, 0), Vector2(0.62, -0.05), Vector2(0.64, -0.01), Vector2(0.38, 0.06), Vector2(0.32, 0.3), Vector2(0, 0.36)]), Color("e8bd5a"), 16)
 	k.lathe(xf, PackedVector2Array([Vector2(0.39, 0.05), Vector2(0.37, 0.14), Vector2(0.32, 0.14)]), Color("b5342c"), 16)
@@ -425,6 +425,13 @@ func _open_pause() -> void:
 		list.append(UITheme.button("Začať odznova", func():
 			_resume()
 			_to_lobby()))
+	var tex := UITheme.button("", func(): pass)
+	var name_it := func(): tex.text = "Textúry: %s" % ("zapnuté" if SettingsManager.get_value("textures") else "vypnuté")
+	name_it.call()
+	tex.pressed.connect(func():
+		_set_textures(not SettingsManager.get_value("textures"))
+		name_it.call())
+	list.append(tex)
 	list.append(UITheme.button("Späť do TVPlay", func(): GameManager.goto_dashboard()))
 	for b in list:
 		v.add_child(b)
@@ -433,6 +440,15 @@ func _open_pause() -> void:
 	p.ready.connect(func(): UITheme.chain(list))
 	GameManager.running = false
 	host.push(p)
+
+func _set_textures(on: bool) -> void:
+	SettingsManager.set_value("textures", on)
+	show_textures(on)
+
+func show_textures(on: bool) -> void:
+	MeshKit.set_skins(on)
+	village.set_textures(on)
+	horse.dress(on)
 
 func _resume() -> void:
 	_down.clear()

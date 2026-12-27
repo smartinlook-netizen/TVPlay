@@ -41,9 +41,6 @@ const BEND := """
 	NORMAL = normalize(tan * NORMAL.x + side2 * NORMAL.z + up2 * NORMAL.y);
 """
 
-static var _fast: Shader
-static var _rich: Shader
-
 var material: ShaderMaterial
 var halves: Array[Node3D] = []
 var head: Node3D
@@ -61,13 +58,9 @@ var _speed: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _t := 0.0
 
 func _ready() -> void:
-	if _fast == null:
-		_fast = Shader.new()
-		_fast.code = MeshKit.FAST.replace("void vertex() {", UNIFORMS + "void vertex() {" + BEND)
-		_rich = Shader.new()
-		_rich.code = "shader_type spatial;" + UNIFORMS + "void vertex() {" + BEND + "}\n" + MeshKit.RICH.replace("shader_type spatial;", "")
 	material = ShaderMaterial.new()
-	material.shader = _rich if SettingsManager.shadows_enabled() else _fast
+	material.set_shader_parameter("skins", MeshKit.skin_texture())
+	dress(SettingsManager.get_value("textures"))
 	var body := MeshInstance3D.new()
 	body.mesh = body_kit().mesh()
 	body.mesh.surface_set_material(0, material)
@@ -101,16 +94,26 @@ func _ready() -> void:
 	halves[1].add_child(tail)
 	tail.add_child(tail_kit(MANE, false).instance())
 
+## Sackcloth or plain colours.
+func dress(textures: bool) -> void:
+	var rich := SettingsManager.shadows_enabled()
+	var code := MeshKit.skin_shader(rich) if textures else (MeshKit.RICH.replace("void fragment", "void vertex() {\n}\nvoid fragment") if rich else MeshKit.FAST)
+	var sh := Shader.new()
+	sh.code = code.replace("void vertex() {", UNIFORMS + "void vertex() {" + BEND)
+	material.shader = sh
+
 ## Body in the resting shape, centre line at y = 0.
 static func body_kit() -> MeshKit:
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.CLOTH)
 	k.snake([Vector3(-1.5, 0, 0), Vector3(-1.44, 0, 0), Vector3(-1.15, 0, 0), Vector3(-0.65, 0, 0), Vector3(-0.25, 0, 0), Vector3(0.25, 0, 0), Vector3(0.65, 0, 0), Vector3(1.13, 0, 0), Vector3(1.45, 0, 0), Vector3(1.53, 0, 0)],
 		[0.0, 0.34, 0.57, 0.6, 0.54, 0.54, 0.58, 0.57, 0.36, 0.0], COAT, 20)
 	for i in 14:                              # stitches
 		var a := TAU * i / 14
 		k.box(Vector3(0, sin(a) * 0.545, cos(a) * 0.545), Vector3(0.2, 0.045, 0.045), Color("fff3d6"), Vector3(rad_to_deg(-a), 0, 0))
 	for s in [-1.0, 1.0]:
+		k.skin(MeshKit.Tex.CLOTH)
 		k.box(Vector3(-1.05, 0.16, s * 0.55), Vector3(0.4, 0.34, 0.16), Color("d9455a") if s > 0 else Color("4f8fc0"), Vector3(s * -14, 0, 8))
+		k.skin(MeshKit.Tex.PLAIN)
 		for x in [0.98, -0.6]:                # the people look out
 			var at := Vector3(x, 0.1, s * 0.5)
 			k.ball(at, Vector3(0.24, 0.17, 0.13), DARK, Vector3.ZERO, 12)
@@ -122,7 +125,7 @@ static func body_kit() -> MeshKit:
 static func leg_kit(half: int, part: int) -> MeshKit:
 	var trousers: Color = [Color("39517e"), Color("7a3f8f")][half]
 	var shoe: Color = [Color("e8432f"), Color("37a86b")][half]
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.CLOTH)
 	if part == 0:
 		k.snake([Vector3(0, 0.1, 0), Vector3(0, -0.2, 0), Vector3(0, -0.5, 0)], [0.2, 0.2, 0.165], trousers, 9)
 		k.lathe(Transform3D(Basis.IDENTITY, Vector3(0, -0.2, 0)), PackedVector2Array([Vector2(0.3, 0), Vector2(0.27, 0.2), Vector2(0.2, 0.42)]), COAT, 10)
@@ -132,28 +135,33 @@ static func leg_kit(half: int, part: int) -> MeshKit:
 		return k
 	k.ball(Vector3.ZERO, Vector3.ONE * 0.165, trousers, Vector3.ZERO, 9)
 	k.snake([Vector3.ZERO, Vector3(0, -0.2, 0), Vector3(0, -0.42, 0)], [0.165, 0.16, 0.15], trousers, 9)
+	k.skin(MeshKit.Tex.PLAIN)
 	k.tube(Vector3(0, -0.4, 0), 0.13, 0.13, 0.1, Color.WHITE, Vector3.ZERO, 9)
 	k.ball(Vector3(0.1, -0.5, 0), Vector3(0.27, 0.12, 0.15), shoe, Vector3.ZERO, 11)
 	k.ball(Vector3(0.1, -0.56, 0), Vector3(0.28, 0.04, 0.16), Color.WHITE, Vector3.ZERO, 10)
 	return k
 
 static func head_kit(coat: Color, mane: Color, real: bool) -> MeshKit:
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.FUR if real else MeshKit.Tex.CLOTH)
 	k.snake([Vector3(-0.18, -0.1, 0), Vector3(0.12, 0.3, 0), Vector3(0.36, 0.78, 0), Vector3(0.52, 1.14, 0)], [0.4, 0.38, 0.29, 0.25], coat, 14)
 	var h := Vector3(0.6, 1.3, 0)
 	k.ball(h, Vector3(0.36, 0.35, 0.31), coat, Vector3.ZERO, 14)
 	k.snake([h + Vector3(0.05, 0.02, 0), h + Vector3(0.4, -0.13, 0), h + Vector3(0.72, -0.24, 0), h + Vector3(0.94, -0.28, 0), h + Vector3(1.0, -0.29, 0)], [0.32, 0.27, 0.27, 0.2, 0.0], coat.lightened(0.12) if real else Color("fbe3bd"), 14)
 	var pop := 1.0 if real else 1.35
+	k.skin(MeshKit.Tex.PLAIN)
 	for s in [-1.0, 1.0]:
 		k.ball(h + Vector3(0.95, -0.17, s * 0.13), Vector3(0.05, 0.06, 0.05), DARK, Vector3.ZERO, 6)
 		k.ball(h + Vector3(0.2, 0.18, s * 0.21), Vector3(0.15, 0.17, 0.14) * pop, Color.WHITE, Vector3.ZERO, 12)
 		k.ball(h + Vector3(0.24, 0.17 + (0.0 if real else 0.05 * s), s * (0.21 + 0.135 * pop)), Vector3(0.065, 0.075, 0.03) * pop, DARK, Vector3.ZERO, 8)
 		if real:
 			k.ball(h + Vector3(0.2, 0.25, s * 0.225), Vector3(0.165, 0.11, 0.15), coat.darkened(0.12), Vector3.ZERO, 9)
+		k.skin(MeshKit.Tex.FUR if real else MeshKit.Tex.CLOTH)
 		k.snake([h + Vector3(-0.08, 0.28, s * 0.17), h + Vector3(-0.1, 0.5, s * 0.25), h + (Vector3(-0.05, 0.7, s * 0.24) if real or s < 0 else Vector3(-0.1, 0.4, s * 0.48))], [0.1, 0.13, 0.01], coat.darkened(0.06), 8)
+		k.skin(MeshKit.Tex.PLAIN)
 		if not real:
 			for i in 4:
 				k.box(h + Vector3(0.66 + i * 0.09, -0.4 - i * 0.018, s * (0.205 - i * 0.02)), Vector3(0.08, 0.16, 0.07), Color("fffdf2"), Vector3(0, s * -8 * i, 0))
+	k.skin(MeshKit.Tex.FUR)
 	for i in 7:
 		var p := Vector3(-0.28, 0.35, 0).lerp(Vector3(0.38, 1.62, 0), i / 6.0)
 		k.ball(p + Vector3(-0.05, 0, 0.04 * (i % 2)), Vector3(0.17, 0.2, 0.14), mane, Vector3(0, 0, 30), 9)
@@ -161,7 +169,7 @@ static func head_kit(coat: Color, mane: Color, real: bool) -> MeshKit:
 	return k
 
 static func tail_kit(mane: Color, real: bool) -> MeshKit:
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.FUR if real else MeshKit.Tex.CLOTH)
 	k.snake([Vector3.ZERO, Vector3(-0.25, 0.12, 0), Vector3(-0.48, -0.05, 0), Vector3(-0.6, -0.5, 0), Vector3(-0.64, -0.8, 0)], [0.06, 0.13, 0.19, 0.13, 0.0], mane, 9)
 	if not real:
 		k.box(Vector3(0, 0.02, 0), Vector3(0.16, 0.26, 0.26), Color("e9e2d2"), Vector3(0, 0, 20))
@@ -169,7 +177,7 @@ static func tail_kit(mane: Color, real: bool) -> MeshKit:
 
 ## A real horse for the yard, everything in one kit.
 static func real_kit(coat: Color, mane: Color, neck: float) -> MeshKit:
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.FUR)
 	var up := Vector3(0, HEIGHT, 0)
 	k.snake([Vector3(-1.5, 0, 0) + up, Vector3(-1.44, 0, 0) + up, Vector3(-1.15, 0, 0) + up, Vector3(0, -0.05, 0) + up, Vector3(1.1, 0, 0) + up, Vector3(1.45, 0, 0) + up, Vector3(1.53, 0, 0) + up], [0.0, 0.34, 0.57, 0.53, 0.57, 0.36, 0.0], coat, 16)
 	for x in [-0.95, 0.95]:

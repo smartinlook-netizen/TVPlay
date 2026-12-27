@@ -10,6 +10,7 @@ const DEFAULTS := {
 	"music_volume": 0.7,
 	"sfx_volume": 0.9,
 	"profile": 1,
+	"textures": true,
 	"vibration": true,
 	"show_fps": true,   # test demo: frame rate visible while tuning graphics
 }
@@ -53,6 +54,8 @@ func set_value(key: String, v: Variant) -> void:
 	SaveManager.save_game()
 	if key == "profile":
 		apply_graphics()
+	elif key == "textures":
+		MeshKit.set_skins(v)
 	changed.emit()
 
 func profile() -> Profile:
@@ -68,6 +71,7 @@ func apply_graphics() -> void:
 	var p := profile()
 	var root := get_tree().root
 	MeshKit.set_rich(p == Profile.HIGH)
+	MeshKit.set_skins(get_value("textures"))
 	MeshKit.detail = [0.5, 0.65, 1.0][p]
 	if p != _tuned_profile:
 		_tuned_profile = p

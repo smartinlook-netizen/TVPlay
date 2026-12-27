@@ -10,7 +10,14 @@ extends RefCounted
 ## Segment multiplier set by the graphics profile. Affects meshes built afterwards.
 static var detail := 1.0
 
+## Tiles of assets/textures/detail.png (tools/gen_textures.py).
+enum Tex { WOOD, PLASTER, ROOF, STONE, BRICK, CLOTH, STRAW, LEAF, FUR, WATER, PLAIN }
+const SKIN_SIZE := [1.5, 3.0, 2.6, 2.4, 1.3, 0.9, 1.1, 1.5, 1.4, 3.4, 1.0]     # metres per tile
+const GRAIN := [Tex.WOOD, Tex.CLOTH, Tex.STRAW, Tex.FUR]     # runs along the longer side
+
 static var _mat: ShaderMaterial
+static var _skin_mat: ShaderMaterial
+static var _skins := true
 static var _glow: ShaderMaterial
 static var _fast_shader: Shader
 static var _rich_shader: Shader
@@ -19,6 +26,9 @@ var _v := PackedVector3Array()
 var _n := PackedVector3Array()
 var _c := PackedColorArray()
 var _i := PackedInt32Array()
+var _u := PackedVector2Array()            # only for kits with a skin
+var _skin := -1
+var _turn := false
 
 ## TV shader: sun, sky light and fog are worked out per vertex, so each pixel
 ## costs almost nothing. Light adds up in linear space, colours stay in sRGB
@@ -54,6 +64,44 @@ void fragment() {
 	SPECULAR = 0.25;
 }"""
 
+## The same two shaders with one texture read per pixel. The tile number travels in
+## the vertex colour's alpha; dark spots of the texture turn cooler, light ones warmer.
+const SKIN_HEAD := """uniform sampler2DArray skins : filter_linear_mipmap, repeat_enable;
+varying flat float tile;
+vec3 paint(float t) {
+	return mix(vec3(0.52, 0.55, 0.70), vec3(1.46, 1.43, 1.29), t);
+}
+void vertex() {
+	tile = floor(COLOR.a * 15.0 + 0.5);
+"""
+
+static func skin_shader(rich: bool) -> String:
+	if rich:
+		return RICH.replace("void fragment() {", SKIN_HEAD + "}\nvoid fragment() {").replace("COLOR.rgb;", "COLOR.rgb * paint(texture(skins, vec3(UV, tile)).r);")
+	return FAST.replace("void vertex() {", SKIN_HEAD).replace("mix(shade,", "mix(shade * paint(texture(skins, vec3(UV, tile)).r),")
+
+static func skin_texture() -> TextureLayered:
+	return load("res://assets/textures/detail.png")
+
+## Material of kits that called skin(). With textures off it is the plain shader.
+static func skin_material() -> ShaderMaterial:
+	if _skin_mat == null:
+		_skin_mat = ShaderMaterial.new()
+		_skin_mat.set_shader_parameter("skins", skin_texture())
+		set_skins(_skins)
+	return _skin_mat
+
+static func set_skins(on: bool) -> void:
+	_skins = on
+	if _skin_mat == null:
+		return
+	if on:
+		var sh := Shader.new()
+		sh.code = skin_shader(material().shader == _rich_shader)
+		_skin_mat.shader = sh
+	else:
+		_skin_mat.shader = material().shader
+
 static func material() -> ShaderMaterial:
 	if _mat == null:
 		_fast_shader = Shader.new()
@@ -75,11 +123,12 @@ static func glow_material() -> ShaderMaterial:
 ## Rich = per-pixel light and real shadows (High profile only).
 static func set_rich(on: bool) -> void:
 	material().shader = _rich_shader if on else _fast_shader
+	set_skins(_skins)
 
 ## Tells the TV shader about the scene's light. Call when a level or menu loads.
 ## `more` = further materials based on the TV shader.
 static func set_light(sun: DirectionalLight3D, env: Environment, far_color: Color, view_end: float, more: Array = []) -> void:
-	for m in [material(), glow_material()] + more:
+	for m in [material(), glow_material(), skin_material()] + more:
 		var c := sun.light_color.srgb_to_linear() * sun.light_energy
 		m.set_shader_parameter("sun_dir", sun.basis.z)
 		m.set_shader_parameter("sun_color", Vector3(c.r, c.g, c.b))
@@ -92,6 +141,19 @@ static func set_light(sun: DirectionalLight3D, env: Environment, far_color: Colo
 		m.set_shader_parameter("fog_density", env.fog_density)
 		m.set_shader_parameter("view_end", view_end)
 
+## Everything added from now on gets this texture. `turn` = rotated by a quarter.
+func skin(id: Tex, turn := false) -> MeshKit:
+	assert(_skin >= 0 or _v.is_empty())
+	_skin = id
+	_turn = turn
+	return self
+
+func _uv(across: float, down: float) -> void:
+	_u.append(Vector2(down, across) if _turn else Vector2(across, down))
+
+func _tinted(c: Color) -> Color:
+	return c if _skin < 0 else Color(c, _skin / 15.0)
+
 static func _seg(n: int) -> int:
 	return maxi(mini(n, 5), int(round(n * detail)))
 
@@ -100,8 +162,24 @@ func lathe(xf: Transform3D, profile: PackedVector2Array, color: Color, seg := 12
 	var base := _v.size()
 	var rows := profile.size()
 	var nb := xf.basis.inverse().transposed()
+	color = _tinted(color)
+	if top_color != null:
+		top_color = _tinted(top_color)
+	# Texture goes round a whole number of times, so there is no seam.
+	var size := 1.0
+	var round_u := 1.0
+	var down := 0.0
+	var wide := 0.0
+	if _skin >= 0:
+		size = SKIN_SIZE[_skin]
+		for p in profile:
+			wide = maxf(wide, p.x)
+		wide *= (xf.basis.x.length() + xf.basis.z.length()) / 2.0
+		round_u = maxf(roundf(TAU * wide / size), 1.0)
 	for r in rows:
 		var p := profile[r]
+		if _skin >= 0 and r > 0:
+			down -= Vector2((p.x - profile[r - 1].x) * xf.basis.x.length(), (p.y - profile[r - 1].y) * xf.basis.y.length()).length() / size
 		var prev := profile[maxi(r - 1, 0)]
 		var next := profile[mini(r + 1, rows - 1)]
 		var tan := next - prev
@@ -112,6 +190,11 @@ func lathe(xf: Transform3D, profile: PackedVector2Array, color: Color, seg := 12
 		for s in seg + 1:
 			var a := TAU * s / seg
 			_v.append(xf * Vector3(cos(a) * p.x, p.y, sin(a) * p.x))
+			if _skin >= 0:
+				if rows == 2:                 # flat disc: seen from above
+					_uv(cos(a) * p.x * xf.basis.x.length() / size, sin(a) * p.x * xf.basis.z.length() / size)
+				else:
+					_uv(round_u * s / seg, down)
 			_n.append((nb * Vector3(cos(a) * nrm.x, nrm.y, sin(a) * nrm.x)).normalized())
 			_c.append(col)
 	var flip := xf.basis.determinant() < 0.0
@@ -162,6 +245,10 @@ func cone(pos: Vector3, radius: float, height: float, color: Color, rot_deg := V
 func box(pos: Vector3, size: Vector3, color: Color, rot_deg := Vector3.ZERO, top_color: Variant = null) -> MeshKit:
 	var xf := _xf(pos, rot_deg)
 	var h := size / 2.0
+	color = _tinted(color)
+	if top_color != null:
+		top_color = _tinted(top_color)
+	var shift := Vector2(fposmod(pos.x * 0.37 + pos.y * 0.61, 1.0), fposmod(pos.z * 0.43 + pos.y * 0.29 + pos.x * 0.17, 1.0)) if _skin in GRAIN else Vector2.ZERO
 	for f in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
 		var u := Vector3(f.y, f.z, f.x)
 		var w: Vector3 = f.cross(u)
@@ -169,6 +256,15 @@ func box(pos: Vector3, size: Vector3, color: Color, rot_deg := Vector3.ZERO, top
 		var col: Color = top_color if (top_color != null and f == Vector3.UP) else color
 		for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			_v.append(xf * ((f + u * q.x + w * q.y) * h))
+			if _skin >= 0:
+				var at: Vector3 = (f + u * q.x + w * q.y) * h
+				# Side faces: along x or z, then down. Top and bottom: x, then z.
+				var t := Vector2(at.z if f.x != 0.0 else at.x, at.z if f.y != 0.0 else -at.y)
+				var face := Vector2(size.z if f.x != 0.0 else size.x, size.z if f.y != 0.0 else size.y)
+				if _skin in GRAIN and face.y > face.x:
+					t = Vector2(t.y, t.x)
+				t = t / SKIN_SIZE[_skin] + shift
+				_uv(t.x, t.y)
 			_n.append((xf.basis * f).normalized())
 			_c.append(col)
 		_i.append_array([base, base + 2, base + 1, base, base + 3, base + 2])
@@ -180,7 +276,10 @@ func quad_up(center: Vector3, size: Vector2, color: Color) -> MeshKit:
 	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		_v.append(center + Vector3(q.x * size.x, 0, q.y * size.y) * 0.5)
 		_n.append(Vector3.UP)
-		_c.append(color)
+		_c.append(_tinted(color))
+		if _skin >= 0:
+			var g: Vector3 = _v[_v.size() - 1] / SKIN_SIZE[_skin]
+			_uv(g.x, g.z)
 	_i.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
 	return self
 
@@ -206,6 +305,9 @@ func append(o: MeshKit, xf := Transform3D.IDENTITY) -> MeshKit:
 		_v.append(xf * o._v[i])
 		_n.append((nb * o._n[i]).normalized())
 	_c.append_array(o._c)
+	_u.append_array(o._u)
+	if _skin < 0 and o._skin >= 0 and base == 0:
+		_skin = o._skin
 	for i in o._i:
 		_i.append(base + i)
 	return self
@@ -213,6 +315,11 @@ func append(o: MeshKit, xf := Transform3D.IDENTITY) -> MeshKit:
 ## Smooth tube through points, with a radius for each point.
 func snake(pts: Array, radii: Array, color: Color, seg := 12) -> MeshKit:
 	seg = _seg(seg)
+	color = _tinted(color)
+	var along := 0.0
+	var turns := 1.0
+	if _skin >= 0:
+		turns = maxf(roundf(TAU * (radii.max() as float) / SKIN_SIZE[_skin]), 1.0)
 	var steps := 5 if detail > 0.9 else 2
 	var fine: Array[Vector3] = []
 	var rad: Array[float] = []
@@ -232,11 +339,15 @@ func snake(pts: Array, radii: Array, color: Color, seg := 12) -> MeshKit:
 			side = d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT)
 		side = (side - d * side.dot(d)).normalized()
 		var up := side.cross(d)
+		if _skin >= 0 and i > 0:
+			along += fine[i].distance_to(fine[i - 1]) / SKIN_SIZE[_skin]
 		var slope := (rad[mini(i + 1, rad.size() - 1)] - rad[maxi(i - 1, 0)]) / maxf(a.distance_to(b), 0.001)
 		for s in seg + 1:
 			var w := TAU * s / seg
 			var n := side * cos(w) + up * sin(w)
 			_v.append(fine[i] + n * rad[i])
+			if _skin >= 0:
+				_uv(along, turns * s / seg)
 			_n.append((n - d * slope).normalized())
 			_c.append(color)
 	for i in fine.size() - 1:
@@ -256,8 +367,10 @@ func mesh(glow := false) -> ArrayMesh:
 	a[Mesh.ARRAY_NORMAL] = _n
 	a[Mesh.ARRAY_COLOR] = _c
 	a[Mesh.ARRAY_INDEX] = _i
+	if _skin >= 0 and not glow:
+		a[Mesh.ARRAY_TEX_UV] = _u
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.surface_set_material(0, glow_material() if glow else material())
+	m.surface_set_material(0, glow_material() if glow else (skin_material() if _skin >= 0 else material()))
 	return m
 
 func instance(glow := false) -> MeshInstance3D:

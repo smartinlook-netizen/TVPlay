@@ -22,6 +22,10 @@ Co-op stealing game for two people, each with a phone. They share one horse cost
 | `tests/test_pol_kona.gd` | physics, stealing, watching, whole days played by the computer |
 
 Tall buildings stand only behind the north edge so they never hide the horse. Cost on Low/Standard:
-up to 40 draw calls and 22 000 triangles without the HUD.
+up to 44 draw calls and 27 000 triangles without the HUD.
+
+Textures: `tools/gen_textures.py` paints `assets/textures/detail.png` (ten grey tiles, picked with `MeshKit.skin()`
+and multiplied with the vertex colour) and `ground.png` (grass, dirt and the ragged edge between them).
+One texture read per pixel. Setting `textures`, also in the pause menu, swaps the shaders while playing.
 
 `tools/art_pol_kona.gd` renders every place, `tools/art_pol_kona_tile.gd` the dashboard picture.

@@ -16,6 +16,7 @@ const STEPS := [
 	["Nepozvaní 720p", "res://scenes/nepozvani/nepozvani.tscn", 720, true],
 	["Pol koňa 1080p", "res://scenes/pol_kona/pol_kona.tscn", 1080, true],
 	["Pol koňa 720p", "res://scenes/pol_kona/pol_kona.tscn", 720, true],
+	["Pol koňa 720p, bez textúr", "res://scenes/pol_kona/pol_kona.tscn", 720, true],
 ]
 
 var rows: Array = []               # [name, fps, CPU ms, logic ms, actual lines]
@@ -37,6 +38,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	SettingsManager.force_lines(0.0)
+	MeshKit.set_skins(SettingsManager.get_value("textures"))
 	GameManager.running = false
 	Engine.max_fps = 60
 
@@ -61,6 +63,8 @@ func _run() -> void:
 			if not is_inside_tree():
 				return
 		SettingsManager.force_lines(s[2])
+		if _scene is PolKonaGame:
+			_scene.show_textures(not "bez" in s[0])
 		if _scene:
 			_scene.process_mode = Node.PROCESS_MODE_INHERIT if s[3] else Node.PROCESS_MODE_DISABLED
 		await get_tree().create_timer(SETTLE).timeout

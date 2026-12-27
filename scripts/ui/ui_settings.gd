@@ -31,6 +31,7 @@ static func settings(host: UIHost) -> UIPage:
 		_volume_row("music_volume", "Hudba"),
 		_volume_row("sfx_volume", "Zvuky"),
 		UISettingRow.make("profile", "Grafika", [0, 1, 2], SettingsManager.PROFILE_NAMES),
+		UISettingRow.make("textures", "Textúry", onoff, names, "Drevo, tráva a látky. Zatiaľ v hre Pol koňa."),
 		UISettingRow.make("vibration", "Vibrácie", onoff, names, "Gamepady a mobily s Androidom."),
 		UISettingRow.make("show_fps", "Ukazovať FPS", onoff, names, "Počet snímok za sekundu v rohu obrazovky."),
 	]
