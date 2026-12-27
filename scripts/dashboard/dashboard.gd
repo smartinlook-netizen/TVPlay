@@ -41,8 +41,11 @@ func entries() -> Array[Dictionary]:
 		{"id": "nepozvani", "short": "Nepozvaní", "title": "Nepozvaní", "color": Color("6d2136"), "art": "res://assets/brand/art/nepozvani.jpg",
 			"text": "Ste na svadbe, kam vás nikto nepozval. Splyňte s davom, plňte tajné úlohy a facnite toho, kto sa prezradí.",
 			"action": "Hrať", "stats": "1 až 4 hráči, každý s mobilom", "run": func(): _leave(GameManager.goto_nepozvani)},
+		{"id": "pol_kona", "short": "Pol koňa", "title": "Pol koňa", "color": Color("5a3a1c"), "art": "res://assets/brand/art/pol_kona.jpg",
+			"text": "Dvaja zlodeji v jednom kostýme koňa vykrádajú dedinu. Jeden je predok, druhý zadok a obaja kričia.",
+			"action": "Hrať", "stats": "1 až 2 hráči spolu, každý s mobilom", "run": func(): _leave(GameManager.goto_pol_kona)},
 		{"id": "next", "short": "Ďalšie hry", "title": "Ďalšie hry", "color": Color("d93a2c"), "backdrop": "res://assets/brand/art/next.svg",
-			"text": "Buchty a Nepozvaní sú začiatok. Nové hry pribudnú na túto poličku.",
+			"text": "Nové hry pribudnú na túto poličku.",
 			"action": "", "stats": "", "run": Callable()},
 	]
 

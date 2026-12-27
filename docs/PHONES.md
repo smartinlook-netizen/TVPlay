@@ -9,6 +9,7 @@ app starts. The ports open only when a QR code is first shown. Nothing goes over
 - `PhoneServer.set_layout("BUCHNI!")` shows one big button; `set_layout()` goes back to A, B and X.
 - `PhoneServer.set_layout("", true)` shows the secret card: stick, a contextual button (A), a second button (X) and text sent with
   `tell(pad, {"t": "party", "mask", "note", "tasks": [[text, progress]], "act", "slap", "can"})`.
+  Optional `"radar"` draws who is watching around the player (see `PolKonaGame._radar`).
 - `PhoneServer.tell(pad, {"t": "you", "name": ..., "color": ...})` colours the phone like its player.
 - Quick taps are stretched to 45 ms so a slow frame cannot miss them. A phone that drops out releases
   everything and gets its old place back when it returns.

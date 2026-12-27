@@ -198,6 +198,54 @@ func blade(from: Vector3, to: Vector3, width: float, thick: float, color: Color)
 	var pr := PackedVector2Array([Vector2(0, 0), Vector2(0.6, 0.15), Vector2(1, 0.45), Vector2(0.7, 0.75), Vector2(0, 1)])
 	return lathe(xf, pr, color, 6 if detail > 0.9 else 4)
 
+## Copies another kit into this one.
+func append(o: MeshKit, xf := Transform3D.IDENTITY) -> MeshKit:
+	var base := _v.size()
+	var nb := xf.basis.inverse().transposed()
+	for i in o._v.size():
+		_v.append(xf * o._v[i])
+		_n.append((nb * o._n[i]).normalized())
+	_c.append_array(o._c)
+	for i in o._i:
+		_i.append(base + i)
+	return self
+
+## Smooth tube through points, with a radius for each point.
+func snake(pts: Array, radii: Array, color: Color, seg := 12) -> MeshKit:
+	seg = _seg(seg)
+	var steps := 5 if detail > 0.9 else 2
+	var fine: Array[Vector3] = []
+	var rad: Array[float] = []
+	var last := pts.size() - 1
+	for i in last:
+		for s in steps + (1 if i == last - 1 else 0):
+			var t := float(s) / steps
+			fine.append((pts[i] as Vector3).cubic_interpolate(pts[i + 1], pts[maxi(i - 1, 0)], pts[mini(i + 2, last)], t))
+			rad.append(maxf(cubic_interpolate(radii[i], radii[i + 1], radii[maxi(i - 1, 0)], radii[mini(i + 2, last)], t), 0.001))
+	var base := _v.size()
+	var side := Vector3.ZERO                 # carried along so the tube never twists
+	for i in fine.size():
+		var a := fine[maxi(i - 1, 0)]
+		var b := fine[mini(i + 1, fine.size() - 1)]
+		var d := (b - a).normalized()
+		if i == 0:
+			side = d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT)
+		side = (side - d * side.dot(d)).normalized()
+		var up := side.cross(d)
+		var slope := (rad[mini(i + 1, rad.size() - 1)] - rad[maxi(i - 1, 0)]) / maxf(a.distance_to(b), 0.001)
+		for s in seg + 1:
+			var w := TAU * s / seg
+			var n := side * cos(w) + up * sin(w)
+			_v.append(fine[i] + n * rad[i])
+			_n.append((n - d * slope).normalized())
+			_c.append(color)
+	for i in fine.size() - 1:
+		for s in seg:
+			var a := base + i * (seg + 1) + s
+			var b := a + seg + 1
+			_i.append_array([a, a + 1, b, a + 1, b + 1, b])
+	return self
+
 func mesh(glow := false) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	if _v.is_empty():

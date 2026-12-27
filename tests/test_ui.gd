@@ -96,13 +96,15 @@ func test_navigation() -> void:
 	await key(KEY_RIGHT)
 	check(focused() == d.tiles[1] and d.current.id == "nepozvani", "second tile shown")
 	await key(KEY_RIGHT)
-	check(focused() == d.tiles[2] and d.current.id == "next", "third tile shown")
+	check(focused() == d.tiles[2] and d.current.id == "pol_kona", "third tile shown")
+	await key(KEY_RIGHT)
+	check(focused() == d.tiles[3] and d.current.id == "next", "fourth tile shown")
 	await key(KEY_ENTER)
 	check(tree.current_scene == d and not d._launching, "coming-soon tile starts nothing")
 	await key(KEY_UP)
 	check(focus_text() == "Ovládače", "up reaches the top bar: " + focus_text())
 	await key(KEY_DOWN)
-	check(focused() == d.tiles[2], "down returns to the same tile")
+	check(focused() == d.tiles[3], "down returns to the same tile")
 	done()
 
 func test_gamepad_navigation() -> void:

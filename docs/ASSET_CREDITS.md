@@ -44,6 +44,6 @@ The engine also includes third-party components under their own licences (see Go
 
 ## TVPlay brand
 - Logo, icon and launcher banner (`assets/brand/*.svg`): original vector artwork made for this project.
-- Dashboard artwork (`assets/brand/art`): rendered from the games themselves (`tools/art_buchty.gd`, `tools/art_nepozvani.gd`).
+- Dashboard artwork (`assets/brand/art`): rendered from the games themselves (`tools/art_buchty.gd`, `tools/art_nepozvani.gd`, `tools/art_pol_kona_tile.gd`).
 - Fonts: **Unbounded** (© 2022 The Unbounded Project Authors) and **Onest** (© 2021 The Onest Project
   Authors), both SIL Open Font License 1.1. The licence texts are in `assets/brand/fonts` and ship in the APK.

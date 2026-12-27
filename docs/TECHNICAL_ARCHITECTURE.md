@@ -11,7 +11,7 @@ meshes are generated in code (`scripts/art`), audio is synthesised (`tools/gen_a
 | InputManager | scripts/input | builds InputMap, remote/gamepad detection, vibration, `prompt()` |
 | AudioManager | scripts/audio | `play(name)`, `music(name)` |
 | PhoneServer | scripts/phone | phones as gamepads, see PHONES.md |
-| GameManager | scripts/core | `goto_dashboard()`, `goto_buchty()`, `goto_nepozvani()`; `running` while a game is played |
+| GameManager | scripts/core | `goto_dashboard()`, `goto_buchty()`, `goto_nepozvani()`, `goto_pol_kona()`; `running` while a game is played |
 
 ## Adding a game
 1. A scene under `scenes/<game>/` that sets `GameManager.running` while playing and leaves with

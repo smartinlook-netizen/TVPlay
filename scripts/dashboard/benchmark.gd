@@ -14,6 +14,8 @@ const STEPS := [
 	["Buchty 720p, stojí", "res://scenes/buchty/buchty.tscn", 720, false],
 	["Nepozvaní 1080p", "res://scenes/nepozvani/nepozvani.tscn", 1080, true],
 	["Nepozvaní 720p", "res://scenes/nepozvani/nepozvani.tscn", 720, true],
+	["Pol koňa 1080p", "res://scenes/pol_kona/pol_kona.tscn", 1080, true],
+	["Pol koňa 720p", "res://scenes/pol_kona/pol_kona.tscn", 720, true],
 ]
 
 var rows: Array = []               # [name, fps, CPU ms, logic ms, actual lines]
@@ -92,7 +94,7 @@ func _load(path: String) -> void:
 		_scene.players = [99]
 		_scene.bot_count = 3
 		_scene._start_match()
-	elif _scene is NepozvaniGame:
+	elif _scene is NepozvaniGame or _scene is PolKonaGame:
 		_scene.demo()
 
 func _show_results() -> void:

@@ -23,8 +23,8 @@ SR = 32000
 TAU = 2 * np.pi
 
 SFX_NAMES = """jump land spin death token relic extra_life tnt_beep stomp
-enemy_pop boar_charge checkpoint switch boss_roar boss_hit level_complete ui_move ui_select ui_back slap camera""".split()
-MUSIC_NAMES = "menu boss svadba".split()
+enemy_pop boar_charge checkpoint switch boss_roar boss_hit level_complete ui_move ui_select ui_back slap camera neigh""".split()
+MUSIC_NAMES = "menu boss svadba dedina".split()
 
 
 # ---------------------------------------------------------------- primitives
@@ -405,6 +405,32 @@ def song_svadba():
     return s.master(0.8, 0.35, 0.13)
 
 
+def song_dedina():
+    """D minor, 116 bpm, A A B A C A (28 bars): tiptoeing through a village at night."""
+    s = Loop(116, 28)
+    a_ch, b_ch, c_ch = "Dm Gm A7 Dm", "Bb F Gm A7", "Dm Gm C F Bb Gm A7 Dm"
+    a = ("D5:.5 r:.5 F5:.5 r:.5 A5:.5 G#5:.5 A5:1 | Bb5:.5 r:.5 A5:.5 r:.5 G5:1 D5:1 |"
+         " C#5:.5 r:.5 E5:.5 r:.5 G5:.5 F#5:.5 G5:1 | F5:.5 E5:.5 F5:.5 E5:.5 D5:1 r:1")
+    b = ("D6:1.5 C6:.5 Bb5:1 F5:1 | C6:1.5 Bb5:.5 A5:2 | Bb5:1 A5:.5 G5:.5 D5:1 G5:1 | A5:1 G5:.5 E5:.5 C#5:1 r:1")
+    c = ("A5:.5 r:.5 A5:.5 r:.5 A5:.5 D6:.5 A5:1 | G5:.5 r:.5 G5:.5 r:.5 G5:.5 Bb5:.5 G5:1 |"
+         " E5:1 G5:1 C6:1 Bb5:1 | A5:3 r:1 | D6:1 F5:1 Bb5:1 D6:1 | Bb5:1.5 A5:.5 G5:2 |"
+         " A5:.5 G5:.5 F5:.5 E5:.5 C#5:1 E5:1 | D5:1 A4:1 D5:1 r:1")
+    for n, (bar, tune, ch) in enumerate([(0, a, a_ch), (4, a, a_ch), (8, b, b_ch), (12, a, a_ch),
+                                         (16, c, c_ch), (24, a, a_ch)]):
+        s.melody("whistle" if n in (2, 4) else "pluck", bar, tune, 0.16 if n in (2, 4) else 0.19, -0.1, 0.3)
+        if n in (1, 3, 5):
+            s.melody("marimba", bar, tune, 0.1, 0.35, 0.25, -1)
+        harmony(s, bar, ch, 0.02 if n in (2, 4) else 0, 55, [(0, 0.5, 0), (1, 0.4, 7), (2, 0.5, 0), (3, 0.4, 7)], 0.3,
+                ("pluck", [0.5, 1.5, 2.5, 3.5], 0.05, 0.25, 0.3))
+    for bar in range(28):
+        s.drums("woodlo", bar, "x...o...x...o...", 0.12, -0.2)
+        s.drums("wood", bar, "..o...o...o...oo", 0.08, 0.3)
+        s.drums("shaker", bar, "o.o.o.o.o.o.o.o.", 0.05, 0.2)
+        if bar >= 4:
+            s.drums("kick", bar, "x.......x.......", 0.22)
+    return s.master(1.2, 0.45, 0.12)
+
+
 # ---------------------------------------------------------------- sound effects
 def place(dur, *parts):
     """parts: (start seconds, gain, samples)."""
@@ -551,6 +577,12 @@ def make_sfx():
     out["camera"] = (place(0.5, (0, 0.9, burst("shut1", 0.05, 1500, 7000, 0.008)),
                            (0.07, 0.8, burst("shut2", 0.06, 900, 5000, 0.012)),
                            (0.12, 0.25, tone(2400, 5200, 0.36, None, 0.05, release=0.2))), -2)
+    t = tline(1.1)
+    f = np.interp(t, [0, 0.1, 0.35, 1.1], [520, 980, 860, 330]) * (1 + 0.07 * np.sin(TAU * 13 * t) * np.clip(t / 0.2, 0, 1))
+    ph = TAU * np.cumsum(f) / SR
+    whinny = sum(a * np.sin(k * ph) for k, a in [(1, 1.0), (2, 0.7), (3, 0.45), (4, 0.2)])
+    out["neigh"] = ((whinny * (0.7 + 0.3 * np.sin(TAU * 13 * t)) / 2 + 0.25 * noise("neigh", 1.1, 600, 3000)[:len(t)]) *
+                    env(len(t), 0.04, None, 0.5), -2)
     return out
 
 
