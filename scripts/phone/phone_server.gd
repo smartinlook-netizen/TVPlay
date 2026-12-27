@@ -8,6 +8,7 @@ extends Node
 ## TV -> phone: JSON with "t": ok, bad, full, you, layout, buzz; or p,<time>
 
 signal changed
+signal noted                      # `note` has news about a phone trying to connect
 
 const FIRST_PAD := 20
 const MAX_PHONES := 4
@@ -25,6 +26,7 @@ class Phone extends RefCounted:
 	var seen := 0
 
 var code := ""
+var note := ""
 var address := ""
 var phones: Array[Phone] = []     # remembered even while disconnected
 var _http := TCPServer.new()
@@ -116,6 +118,10 @@ func buzz(pad: Variant, secs: float) -> void:
 
 # --------------------------------------------------------------- network ---
 
+func _tell_tv(text: String) -> void:
+	note = text
+	noted.emit()
+
 func _process(_dt: float) -> void:
 	if _port == 0:
 		return
@@ -161,6 +167,12 @@ func _serve(r: Array, now: int) -> bool:
 	var n := mini(s.get_available_bytes(), 4096)
 	if n > 0:
 		r[1] = r[1] + (s.get_data(n)[1] as PackedByteArray)
+	# Browsers that insist on https start with a TLS hello. Hanging up at once
+	# makes them fall back to http instead of waiting.
+	if r[1].size() > 0 and r[1][0] == 0x16:
+		s.disconnect_from_host()
+		_tell_tv("Mobil skúša https. Napíš adresu s http://")
+		return true
 	var head: String = (r[1] as PackedByteArray).get_string_from_ascii()
 	if r[1].size() > 8192:
 		s.disconnect_from_host()
@@ -178,6 +190,7 @@ func _serve(r: Array, now: int) -> bool:
 	s.put_data(("HTTP/1.1 %s\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n" % [status, body.size()]).to_ascii_buffer())
 	if not body.is_empty():
 		s.put_data(body)
+		_tell_tv("Mobil načítal stránku, pripája sa…")
 	r[2] = now
 	r[3] = true
 	return false
@@ -230,6 +243,7 @@ func _greet(e: Array, now: int) -> void:
 	p.seen = now
 	w.send_text(JSON.stringify({"t": "ok"}))
 	w.send_text(JSON.stringify(_layout))
+	_tell_tv("Mobil je pripojený")
 	changed.emit()
 
 func _reply_and_close(w: WebSocketPeer, what: String) -> void:

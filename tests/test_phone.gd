@@ -120,3 +120,21 @@ func test_buchty_with_two_phones() -> void:
 	LevelManager.goto_dashboard()
 	await wait(300)
 	PhoneServer.stop()
+
+func test_https_attempt_is_dropped_at_once() -> void:
+	fresh()
+	var s := StreamPeerTCP.new()
+	s.connect_to_host("127.0.0.1", PhoneServer._port)
+	var began := Time.get_ticks_msec()
+	var sent := false
+	while Time.get_ticks_msec() - began < 2000:
+		s.poll()
+		if s.get_status() == StreamPeerTCP.STATUS_CONNECTED and not sent:
+			sent = true
+			s.put_data(PackedByteArray([0x16, 3, 1, 2, 0, 1, 0, 1, 252, 3, 3]))
+		elif sent and s.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break
+		await wait(5)
+	check(sent and Time.get_ticks_msec() - began < 1000, "hung up quickly so the browser tries http")
+	check(PhoneServer.note.contains("http://"), "the TV says what to do")
+	PhoneServer.stop()
