@@ -124,6 +124,7 @@ func complete_level() -> void:
 		"completed": true,
 		"best_time": time if new_best else best_time,
 		"best_tokens": maxi(tokens, int(rec.get("best_tokens", 0))),
+		"tokens_total": tokens_total,
 		"best_percent": maxi(percent, int(rec.get("best_percent", 0))),
 		"relics": all_relics,
 		"crates_all": rec.get("crates_all", false) or (crates_total > 0 and crates >= crates_total),

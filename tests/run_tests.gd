@@ -1,7 +1,16 @@
 extends SceneTree
 ## godot --headless --path . -s tests/run_tests.gd [-- --only=movement]
 
+class ErrorCounter extends Logger:
+	var errors: Array[String] = []
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _notify: bool, type: int, _traces: Array) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			errors.append("SCRIPT ERROR %s:%d %s" % [file, line, rationale if rationale != "" else code])
+
+var _log := ErrorCounter.new()
+
 func _initialize() -> void:
+	OS.add_logger(_log)
 	_run.call_deferred()
 
 func _run() -> void:
@@ -34,11 +43,13 @@ func _run() -> void:
 			DirAccess.remove_absolute(save.path)
 			DirAccess.remove_absolute(save.backup)
 			save.load_game()
+			_log.errors.clear()
 			var t = script.new()
 			t.tree = self
 			await t.call(m.name)
 			t.release_all()
 			total += 1
+			t.failures.append_array(_log.errors.slice(0, 3))
 			if t.failures.is_empty():
 				print("ok    %s:%s" % [f, m.name])
 			else:

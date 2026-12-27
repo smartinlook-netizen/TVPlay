@@ -26,7 +26,12 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	_fps_label = Label.new()
-	_fps_label.position = Vector2(1100, 690)
+	_fps_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_fps_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_fps_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_fps_label.offset_right = -64
+	_fps_label.offset_bottom = -36
+	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_fps_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(_fps_label)
 	add_child(layer)
