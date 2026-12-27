@@ -414,6 +414,7 @@ func _open_pause() -> void:
 		list.append(UITheme.button("Hráči", func():
 			_resume()
 			_to_lobby()))
+	list.append(UISettings.textures_button())
 	list.append(UITheme.button("Späť do TVPlay", func(): GameManager.goto_dashboard()))
 	for b in list:
 		v.add_child(b)

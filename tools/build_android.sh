@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds build/android/TVPlay-0.11.apk (Git Bash on Windows, or Linux).
+# Builds build/android/TVPlay-0.12.apk (Git Bash on Windows, or Linux).
 # Env: GODOT (editor binary), ANDROID_HOME, JAVA_HOME (JDK 17+),
 #      TVPLAY_KEYSTORE / TVPLAY_KEY_ALIAS / TVPLAY_KEY_PASS (optional).
 set -euo pipefail
@@ -52,7 +52,7 @@ sed -i 's|android:icon="@mipmap/icon"|android:icon="@mipmap/icon"\n        andro
 sed -i 's|<application|<uses-feature android:name="android.software.leanback" android:required="false" />\n    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />\n    <uses-feature android:name="android.hardware.gamepad" android:required="false" />\n\n    <application|' "$MANIFEST"
 
 mkdir -p build/android
-APK=build/android/TVPlay-0.11.apk
+APK=build/android/TVPlay-0.12.apk
 rm -f "$APK"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path . --export-release "Android TV" "$APK"

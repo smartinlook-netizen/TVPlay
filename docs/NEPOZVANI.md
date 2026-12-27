@@ -22,4 +22,6 @@ Hidden-identity party game at a village wedding for 1 to 4 people, each with a p
 | `scripts/nepozvani/nepozvani_game.gd` | lobby, HUD, sounds, phone cards |
 | `tests/test_nepozvani.gd` | rules, whole matches, cards |
 
+The hall is textured (`MeshKit.skin`), guests are not: their plain colours are how players find themselves.
+
 Cost on Low/Standard: about 47 draw calls and 54 000 triangles with the HUD.

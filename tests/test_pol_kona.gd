@@ -126,7 +126,8 @@ func test_scene_and_cards() -> void:
 	var front := g.card(0)
 	var rear := g.card(1)
 	for on in [false, true]:
-		g._set_textures(on)
+		SettingsManager.set_value("textures", on)
+		g.show_textures(on)
 		check(SettingsManager.get_value("textures") == on and ("texture(" in g.village.floor_material.shader.code) == on
 			and ("texture(" in g.horse.material.shader.code) == on and ("texture(" in MeshKit.skin_material().shader.code) == on, "textures %s" % on)
 	check(front.tasks.size() == 3 and not front.has("radar"), "front knows what: %s" % front)

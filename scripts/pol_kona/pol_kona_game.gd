@@ -425,13 +425,7 @@ func _open_pause() -> void:
 		list.append(UITheme.button("Začať odznova", func():
 			_resume()
 			_to_lobby()))
-	var tex := UITheme.button("", func(): pass)
-	var name_it := func(): tex.text = "Textúry: %s" % ("zapnuté" if SettingsManager.get_value("textures") else "vypnuté")
-	name_it.call()
-	tex.pressed.connect(func():
-		_set_textures(not SettingsManager.get_value("textures"))
-		name_it.call())
-	list.append(tex)
+	list.append(UISettings.textures_button(func(): show_textures(SettingsManager.get_value("textures"))))
 	list.append(UITheme.button("Späť do TVPlay", func(): GameManager.goto_dashboard()))
 	for b in list:
 		v.add_child(b)
@@ -440,10 +434,6 @@ func _open_pause() -> void:
 	p.ready.connect(func(): UITheme.chain(list))
 	GameManager.running = false
 	host.push(p)
-
-func _set_textures(on: bool) -> void:
-	SettingsManager.set_value("textures", on)
-	show_textures(on)
 
 func show_textures(on: bool) -> void:
 	MeshKit.set_skins(on)

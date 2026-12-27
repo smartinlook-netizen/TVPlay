@@ -89,23 +89,27 @@ func _served(k: MeshKit) -> MultiMesh:
 	return mm
 
 func _food(k: MeshKit) -> void:
+	k.skin(MeshKit.Tex.CLOTH, false, 1.3)
 	for s in [-1.0, 1.0]:
 		k.box(Vector3(s * 7.3, 0.45, 0.6), Vector3(1.7, 0.9, 9.0), Color("f8f1e4"), Vector3.ZERO, Color("fffaf0"))
 		k.box(Vector3(s * 7.3, 0.905, 0.6), Vector3(0.5, 0.02, 9.0), Color("d9455a") if s < 0 else Color("3f8f8a"))
+	k.skin(MeshKit.Tex.PLAIN)
 	for i in PLATES:                 # plates stay, the food on them goes
 		k.tube(Vector3(-6.72, 0.93, _slot(i)), 0.16, 0.23, 0.05, Color.WHITE, Vector3.ZERO, 10)
 	for i in 5:
 		var z := -3.0 + i * 1.8
 		k.tube(Vector3(-7.35, 0.98, z), 0.42, 0.5, 0.1, Color("dfe6ea"), Vector3.ZERO, 14)
+		k.skin(MeshKit.Tex.DOUGH)
 		for j in 5:
 			k.ball(Vector3(-7.35 + cos(j * 1.26) * 0.24, 1.08 + 0.03 * (j % 2), z + sin(j * 1.26) * 0.24), Vector3(0.2, 0.06, 0.14), Color("d9932f").darkened(0.05 * (j % 2)), Vector3(0, j * 60, 0), 7)
+		k.skin(MeshKit.Tex.PLAIN)
 		var b := Vector3(7.4, 0.9, z - 0.3)
 		for j in 3:
 			var c: Color = [Color("2f7a4a"), Color("8a4a24"), Color("dfe9ee")][(i + j) % 3]
 			var at := b + Vector3(0.25 * (j % 2), 0, j * 0.32)
 			k.tube(at + Vector3(0, 0.23, 0), 0.11, 0.11, 0.46, c, Vector3.ZERO, 9)
 			k.tube(at + Vector3(0, 0.55, 0), 0.05, 0.045, 0.24, c, Vector3.ZERO, 6)
-	var f := MeshKit.new()
+	var f := MeshKit.new().skin(MeshKit.Tex.DOUGH)
 	f.ball(Vector3(0, 0.05, 0), Vector3(0.18, 0.05, 0.13), Color("d9932f"), Vector3.ZERO, 8)
 	f.ball(Vector3(0.1, 0.05, 0.1), Vector3(0.08, 0.055, 0.07), Color("f4e39a"), Vector3.ZERO, 6)
 	_food_mm = _served(f)
@@ -118,7 +122,9 @@ func _food(k: MeshKit) -> void:
 
 func _cake(k: MeshKit, at: Vector2) -> void:
 	var c := Vector3(at.x, 0, at.y)
+	k.skin(MeshKit.Tex.CLOTH)
 	k.tube(c + Vector3(0, 0.45, 0), 0.95, 0.85, 0.9, Color("fdf8ee"), Vector3.ZERO, 22)
+	k.skin(MeshKit.Tex.PLAIN)
 	for t in 3:
 		var r: float = [0.68, 0.48, 0.3][t]
 		k.tube(c + Vector3(0, 1.1 + t * 0.4, 0), r, r, 0.42, Color("fff6f0"), Vector3.ZERO, 22)
@@ -132,7 +138,9 @@ func _cake(k: MeshKit, at: Vector2) -> void:
 
 func _gifts(k: MeshKit, at: Vector2) -> void:
 	var c := Vector3(at.x, 0, at.y)
+	k.skin(MeshKit.Tex.CLOTH)
 	k.tube(c + Vector3(0, 0.42, 0), 0.85, 0.8, 0.84, Color("7fb7c9"), Vector3.ZERO, 20)
+	k.skin(MeshKit.Tex.PLAIN)
 	for g in [[Vector3(-0.3, 1.02, -0.3), 0.4, Color("e36a8a"), Color("fff3d6")], [Vector3(0.32, 0.97, -0.25), 0.3, Color("62a84f"), Color("ffd34d")], [Vector3(-0.28, 1.36, -0.3), 0.26, Color("4d9bff"), Color.WHITE]]:
 		k.box(c + g[0], Vector3.ONE * g[1], g[2], Vector3(0, 20, 0))
 		k.box(c + g[0], Vector3(g[1] * 1.04, g[1] * 1.04, g[1] * 0.2), g[3], Vector3(0, 20, 0))
@@ -154,7 +162,7 @@ func _drums(k: MeshKit) -> void:
 		k.tube(d + Vector3(s * 1.05, 0.7, -0.3), 0.02, 0.02, 1.4, Color("cfd6de"))
 
 func _build() -> void:
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.WOOD, false, 1.6)
 	# Parquet in basket weave.
 	for x in range(-11, 11):
 		for z in range(-8, 10):
@@ -166,9 +174,12 @@ func _build() -> void:
 					k.quad_up(Vector3(x + (i + 0.5) / 3.0, 0, z + 0.5), Vector2(0.318, 0.985), c)
 	k.quad_up(Vector3(0, -0.02, 1), Vector2(24, 20), Color("a87f55"))
 	# Back wall: panelling, plaster, stage.
+	k.skin(MeshKit.Tex.DAMASK)
 	k.box(Vector3(0, 5.2, -8.3), Vector3(24, 11.0, 0.3), Color("e9cf9f"))
 	for s in [-1.0, 1.0]:
+		k.skin(MeshKit.Tex.DAMASK)
 		k.box(Vector3(s * 11.2, 5.2, 1), Vector3(0.3, 11.0, 20), Color("dfc08c"))
+		k.skin(MeshKit.Tex.WOOD)
 		k.box(Vector3(s * 11.0, 0.8, 1), Vector3(0.15, 1.6, 20), Color("8a5230"))
 	for i in 24:
 		k.box(Vector3(-11.5 + i, 0.8, -8.1), Vector3(0.94, 1.6, 0.14), Color("8f5532").darkened(0.06 * (i % 2)))
@@ -176,14 +187,19 @@ func _build() -> void:
 	# Stage with curtains.
 	k.box(Vector3(0, 0.4, -6.7), Vector3(9.6, 0.8, 3.0), Color("7a4527"), Vector3.ZERO, Color("a9683a"))
 	k.box(Vector3(0, 0.76, -5.17), Vector3(9.7, 0.1, 0.1), Color("f2c14e"))
+	k.skin(MeshKit.Tex.FUR, true)
 	for i in 34:
 		k.tube(Vector3(-5.1 + i * 0.309, 2.9, -7.85), 0.2, 0.2, 4.4, Color("a3182f") if i % 2 else Color("8c1127"), Vector3.ZERO, 10)
 	for s in [-1.0, 1.0]:
+		k.skin(MeshKit.Tex.FUR, true)
 		for i in 5:
 			k.tube(Vector3(s * (5.0 + i * 0.27), 2.6, -5.9 - 0.1 * (i % 2)), 0.2, 0.17, 5.2, Color("c42440") if i % 2 else Color("ad1c36"), Vector3.ZERO, 10)
+		k.skin(MeshKit.Tex.PLAIN)
 		k.ball(Vector3(s * 5.55, 1.9, -5.7), Vector3(0.8, 0.12, 0.3), Color("f2c14e"), Vector3.ZERO, 12)
+	k.skin(MeshKit.Tex.FUR, true)
 	for i in 13:
 		k.ball(Vector3(-5.4 + i * 0.9, 4.95, -5.8), Vector3(0.55, 0.45, 0.25), Color("c42440") if i % 2 else Color("ad1c36"), Vector3.ZERO, 12)
+	k.skin(MeshKit.Tex.PLAIN)
 	k.box(Vector3(0, 5.25, -5.8), Vector3(12.6, 0.4, 0.4), Color("f2c14e"))
 	# Heart on the curtain.
 	for s in [-1.0, 1.0]:

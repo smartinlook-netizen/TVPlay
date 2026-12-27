@@ -219,6 +219,7 @@ func test_game_lobby_and_two_devices() -> void:
 	await tap_key(KEY_ESCAPE)
 	await tap_key(KEY_DOWN)
 	await tap_key(KEY_DOWN)
+	await tap_key(KEY_DOWN)                   # past the textures button
 	await tap_key(KEY_ENTER)
 	await frames(20)
 	check(tree.current_scene is Dashboard, "returns to TVPlay")

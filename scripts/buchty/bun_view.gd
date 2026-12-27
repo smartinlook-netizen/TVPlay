@@ -32,13 +32,16 @@ func _part(k: MeshKit, glow := false) -> MeshInstance3D:
 
 func _ready() -> void:
 	var jam := color
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.DOUGH)
 	k.ball(Vector3(0, -0.02, 0), Vector3(0.41, 0.47, 0.37), DOUGH, Vector3.ZERO, 16)
+	k.skin(MeshKit.Tex.PLAIN)
 	k.ball(Vector3(0, -0.2, 0), Vector3(0.43, 0.24, 0.39), jam, Vector3.ZERO, 16)       # shorts of icing
+	k.skin(MeshKit.Tex.DOUGH)
 	k.ball(Vector3(0, 0.03, -0.24), Vector3(0.24, 0.27, 0.17), Color("fbdda6"), Vector3.ZERO, 12)
 	_body = _part(k)
-	k = MeshKit.new()
+	k = MeshKit.new().skin(MeshKit.Tex.DOUGH)
 	k.ball(Vector3.ZERO, Vector3(0.44, 0.38, 0.42), DOUGH, Vector3.ZERO, 18)
+	k.skin(MeshKit.Tex.PLAIN)
 	# Icing cap with drips and sprinkles: the player colour, seen from above.
 	k.ball(Vector3(0, 0.1, 0.1), Vector3(0.47, 0.35, 0.41), jam, Vector3.ZERO, 18)
 	for i in 7:
@@ -73,7 +76,7 @@ func _ready() -> void:
 		else:
 			k.ball(Vector3(0, -0.02, -0.06), Vector3(0.17, 0.15, 0.24), Color("7a4526"), Vector3.ZERO, 10)
 		_ends.append(_part(k))
-		k = MeshKit.new()
+		k = MeshKit.new().skin(MeshKit.Tex.DOUGH)
 		k.lathe(Transform3D.IDENTITY, PackedVector2Array([Vector2(0.12, 0), Vector2(0.1, 0.5), Vector2(0.11, 1)]), DOUGH.darkened(0.06), 8)
 		_limbs.append(_part(k))
 	k = MeshKit.new()

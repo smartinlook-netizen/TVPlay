@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paints the seamless grey textures in assets/textures. Everything is computed here, nothing is downloaded.
 
-detail.png: 4 x 3 tiles, order as in MeshKit.Tex. Grey is multiplied with the vertex colour.
+detail.png: 4 x 4 tiles, order as in MeshKit.Tex. Grey is multiplied with the vertex colour.
 ground.png: red = grass, green = dirt, blue = ragged edge between the two.
 """
 import os
@@ -167,6 +167,41 @@ def dirt():
     return img
 
 
+def damask():
+    """Old wallpaper: soft stripes and a flower ornament, every other row shifted."""
+    r = np.floor(Y * 3)
+    u, v = (X * 3 + (r % 2) * 0.5) % 1 - 0.5, (Y * 3) % 1 - 0.5
+    u = np.abs(u)
+    a, d = np.arctan2(v, u), np.hypot(u, v)
+    flower = 0.17 + 0.075 * np.cos(5 * a) + 0.03 * np.cos(10 * a)
+    motif = 1 - step(-0.012, 0.012, d - flower)
+    motif -= 0.8 * (1 - step(-0.01, 0.01, np.abs(d - flower * 0.6) - 0.018))
+    stem = 1 - step(0.0, 0.014, np.abs(u - 0.05 - 0.13 * np.sin((v + 0.5) * 2 * np.pi) ** 2) - 0.014)
+    motif = np.maximum(motif, stem * (np.abs(v) > 0.27))
+    leaf_ = 1 - step(0.8, 1.0, np.hypot((u - 0.24) / 0.09, (np.abs(v) - 0.36 + (u - 0.24) * 0.6) / 0.045))
+    motif = np.maximum(motif, leaf_)
+    stripe = 0.03 * np.sin(X * 2 * np.pi * 48)
+    return 0.45 + 0.17 * np.clip(motif, 0, 1) + stripe + 0.12 * (noise(5, 5, 61) - 0.5) + 0.05 * (noise(90, 90, 62) - 0.5)
+
+
+def dough():
+    """Baked crust: brown clouds, pores, flour."""
+    img = 0.5 + 0.34 * (noise(5, 4, 63) - 0.5) + 0.12 * (noise(30, 30, 64) - 0.5) + 0.06 * (noise(120, 120, 65) - 0.5)
+    d1, _, who = cells(90, 66)
+    size = np.random.default_rng(67).uniform(0.004, 0.013, 90)[who]
+    img -= 0.16 * (1 - step(0.7, 1.1, d1 / size))
+    return img + 0.2 * step(0.68, 0.8, noise(60, 60, 68)) * step(0.5, 0.6, noise(4, 4, 69))
+
+
+def ceramic():
+    """One glazed floor tile with the joint through the middle of the picture."""
+    u, v = np.abs(X - 0.5), np.abs(Y - 0.5)
+    e = np.minimum(u, v)
+    img = 0.52 + 0.16 * (noise(3, 3, 71) - 0.5) + 0.12 * (noise(14, 14, 72) - 0.5) + 0.1 * (1 - X - Y)
+    img *= 1 + 0.25 * np.exp(-((e - 0.022) / 0.006) ** 2)
+    return np.where(e < 0.014, 0.3 + 0.1 * noise(80, 80, 73), img)
+
+
 def save(name, img, mode):
     os.makedirs(OUT, exist_ok=True)
     Image.fromarray(np.uint8(np.clip(img, 0, 1) * 255 + 0.5), mode).save(os.path.join(OUT, name), optimize=True)
@@ -181,7 +216,7 @@ if __name__ == "__main__":
     straw = strokes(2600, 46, 1.7, 0, 9, 51)
     fur = strokes(5200, 24, 1.8, 0, 16, 52, amp=0.13)
     tiles = [wood(), plaster(), roof(), stone(), brick(), cloth(), straw, leaf(), fur, water()]
-    tiles = [level(t) for t in tiles] + [np.full((N, N), 0.5)] * 2
-    save("detail.png", np.vstack([np.hstack(tiles[i:i + 4]) for i in (0, 4, 8)]), "L")
+    tiles = [level(t) for t in tiles] + [np.full((N, N), 0.5)] + [level(t) for t in (damask(), dough(), ceramic())] + [np.full((N, N), 0.5)] * 2
+    save("detail.png", np.vstack([np.hstack(tiles[i:i + 4]) for i in (0, 4, 8, 12)]), "L")
     grass = level(strokes(7000, 26, 2.2, 90, 24, 53, amp=0.2) * 0.8 + 0.3 * noise(5, 5, 54))
     save("ground.png", np.dstack([grass, level(dirt()), noise(9, 9, 55) * 0.6 + noise(34, 34, 56) * 0.4]), "RGB")

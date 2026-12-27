@@ -18,6 +18,18 @@ static func _volume_row(key: String, title: String) -> UISettingRow:
 	r.wrap_on_ok = true
 	return r
 
+## Pause menu button that switches textures at once.
+static func textures_button(on_change := Callable()) -> Button:
+	var b := UITheme.button("")
+	var name_it := func(): b.text = "Textúry: %s" % ("zapnuté" if SettingsManager.get_value("textures") else "vypnuté")
+	name_it.call()
+	b.pressed.connect(func():
+		SettingsManager.set_value("textures", not SettingsManager.get_value("textures"))
+		if on_change.is_valid():
+			on_change.call()
+		name_it.call())
+	return b
+
 static func settings(host: UIHost) -> UIPage:
 	var page := UIPage.new(0.82)
 	var col := UITheme.vbox(6)
@@ -31,7 +43,7 @@ static func settings(host: UIHost) -> UIPage:
 		_volume_row("music_volume", "Hudba"),
 		_volume_row("sfx_volume", "Zvuky"),
 		UISettingRow.make("profile", "Grafika", [0, 1, 2], SettingsManager.PROFILE_NAMES),
-		UISettingRow.make("textures", "Textúry", onoff, names, "Drevo, tráva a látky. Zatiaľ v hre Pol koňa."),
+		UISettingRow.make("textures", "Textúry", onoff, names, "Drevo, látky, tráva a omietka. Vypni ich, ak hra seká."),
 		UISettingRow.make("vibration", "Vibrácie", onoff, names, "Gamepady a mobily s Androidom."),
 		UISettingRow.make("show_fps", "Ukazovať FPS", onoff, names, "Počet snímok za sekundu v rohu obrazovky."),
 	]

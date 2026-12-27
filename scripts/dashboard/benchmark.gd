@@ -11,9 +11,11 @@ const STEPS := [
 	["Buchty 1080p", "res://scenes/buchty/buchty.tscn", 1080, true],
 	["Buchty 720p", "res://scenes/buchty/buchty.tscn", 720, true],
 	["Buchty 540p", "res://scenes/buchty/buchty.tscn", 540, true],
+	["Buchty 720p, bez textúr", "res://scenes/buchty/buchty.tscn", 720, true],
 	["Buchty 720p, stojí", "res://scenes/buchty/buchty.tscn", 720, false],
 	["Nepozvaní 1080p", "res://scenes/nepozvani/nepozvani.tscn", 1080, true],
 	["Nepozvaní 720p", "res://scenes/nepozvani/nepozvani.tscn", 720, true],
+	["Nepozvaní 720p, bez textúr", "res://scenes/nepozvani/nepozvani.tscn", 720, true],
 	["Pol koňa 1080p", "res://scenes/pol_kona/pol_kona.tscn", 1080, true],
 	["Pol koňa 720p", "res://scenes/pol_kona/pol_kona.tscn", 720, true],
 	["Pol koňa 720p, bez textúr", "res://scenes/pol_kona/pol_kona.tscn", 720, true],
@@ -63,6 +65,7 @@ func _run() -> void:
 			if not is_inside_tree():
 				return
 		SettingsManager.force_lines(s[2])
+		MeshKit.set_skins(not "bez" in s[0])
 		if _scene is PolKonaGame:
 			_scene.show_textures(not "bez" in s[0])
 		if _scene:

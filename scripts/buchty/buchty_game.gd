@@ -397,7 +397,8 @@ func _open_pause(_source: String) -> void:
 		_resume()
 		_to_lobby())
 	var quit := UITheme.button("Späť do TVPlay", func(): GameManager.goto_dashboard())
-	var list := [go, lobby, quit] if state != State.LOBBY else [go, quit]
+	var tex := UISettings.textures_button()
+	var list := [go, lobby, tex, quit] if state != State.LOBBY else [go, tex, quit]
 	for b in list:
 		v.add_child(b)
 	if state == State.LOBBY:

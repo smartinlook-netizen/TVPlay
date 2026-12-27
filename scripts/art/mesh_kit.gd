@@ -11,8 +11,8 @@ extends RefCounted
 static var detail := 1.0
 
 ## Tiles of assets/textures/detail.png (tools/gen_textures.py).
-enum Tex { WOOD, PLASTER, ROOF, STONE, BRICK, CLOTH, STRAW, LEAF, FUR, WATER, PLAIN }
-const SKIN_SIZE := [1.5, 3.0, 2.6, 2.4, 1.3, 0.9, 1.1, 1.5, 1.4, 3.4, 1.0]     # metres per tile
+enum Tex { WOOD, PLASTER, ROOF, STONE, BRICK, CLOTH, STRAW, LEAF, FUR, WATER, PLAIN, DAMASK, DOUGH, CERAMIC }
+const SKIN_SIZE := [1.5, 3.0, 2.6, 2.4, 1.3, 0.9, 1.1, 1.5, 1.4, 3.4, 1.0, 2.7, 1.3, 2.4]     # metres per tile
 const GRAIN := [Tex.WOOD, Tex.CLOTH, Tex.STRAW, Tex.FUR]     # runs along the longer side
 
 static var _mat: ShaderMaterial
@@ -29,6 +29,7 @@ var _i := PackedInt32Array()
 var _u := PackedVector2Array()            # only for kits with a skin
 var _skin := -1
 var _turn := false
+var _zoom := 1.0
 
 ## TV shader: sun, sky light and fog are worked out per vertex, so each pixel
 ## costs almost nothing. Light adds up in linear space, colours stay in sRGB
@@ -141,12 +142,24 @@ static func set_light(sun: DirectionalLight3D, env: Environment, far_color: Colo
 		m.set_shader_parameter("fog_density", env.fog_density)
 		m.set_shader_parameter("view_end", view_end)
 
-## Everything added from now on gets this texture. `turn` = rotated by a quarter.
-func skin(id: Tex, turn := false) -> MeshKit:
+## Everything added from now on gets this texture. `turn` = rotated by a quarter, `zoom` = pattern this many times bigger.
+func skin(id: Tex, turn := false, zoom := 1.0) -> MeshKit:
 	assert(_skin >= 0 or _v.is_empty())
 	_skin = id
 	_turn = turn
+	_zoom = zoom
 	return self
+
+func _size() -> float:
+	return SKIN_SIZE[_skin] * _zoom
+
+## Start of the pattern for one part: neighbours differ, and a wooden part sits in the middle of a board.
+func _shift(pos: Vector3) -> Vector2:
+	if not _skin in GRAIN:
+		return Vector2.ZERO
+	var a := fposmod(pos.x * 0.37 + pos.y * 0.61 + pos.z * 0.23, 1.0)
+	var b := fposmod(pos.z * 0.43 + pos.y * 0.29 + pos.x * 0.17, 1.0)
+	return Vector2(a, (floorf(b * 4.0) + 0.5) / 4.0 if _skin == Tex.WOOD else b)
 
 func _uv(across: float, down: float) -> void:
 	_u.append(Vector2(down, across) if _turn else Vector2(across, down))
@@ -171,7 +184,7 @@ func lathe(xf: Transform3D, profile: PackedVector2Array, color: Color, seg := 12
 	var down := 0.0
 	var wide := 0.0
 	if _skin >= 0:
-		size = SKIN_SIZE[_skin]
+		size = _size()
 		for p in profile:
 			wide = maxf(wide, p.x)
 		wide *= (xf.basis.x.length() + xf.basis.z.length()) / 2.0
@@ -248,7 +261,7 @@ func box(pos: Vector3, size: Vector3, color: Color, rot_deg := Vector3.ZERO, top
 	color = _tinted(color)
 	if top_color != null:
 		top_color = _tinted(top_color)
-	var shift := Vector2(fposmod(pos.x * 0.37 + pos.y * 0.61, 1.0), fposmod(pos.z * 0.43 + pos.y * 0.29 + pos.x * 0.17, 1.0)) if _skin in GRAIN else Vector2.ZERO
+	var shift := _shift(pos)
 	for f in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
 		var u := Vector3(f.y, f.z, f.x)
 		var w: Vector3 = f.cross(u)
@@ -263,7 +276,7 @@ func box(pos: Vector3, size: Vector3, color: Color, rot_deg := Vector3.ZERO, top
 				var face := Vector2(size.z if f.x != 0.0 else size.x, size.z if f.y != 0.0 else size.y)
 				if _skin in GRAIN and face.y > face.x:
 					t = Vector2(t.y, t.x)
-				t = t / SKIN_SIZE[_skin] + shift
+				t = t / _size() + shift
 				_uv(t.x, t.y)
 			_n.append((xf.basis * f).normalized())
 			_c.append(col)
@@ -278,8 +291,13 @@ func quad_up(center: Vector3, size: Vector2, color: Color) -> MeshKit:
 		_n.append(Vector3.UP)
 		_c.append(_tinted(color))
 		if _skin >= 0:
-			var g: Vector3 = _v[_v.size() - 1] / SKIN_SIZE[_skin]
-			_uv(g.x, g.z)
+			# Boards lie along their longer side; everything else continues from quad to quad.
+			var g := Vector2(q.x * size.x, q.y * size.y) * 0.5
+			if _skin in GRAIN:
+				g = (Vector2(g.y, g.x) if size.y > size.x else g) / _size() + _shift(center)
+			else:
+				g = (g + Vector2(center.x, center.z)) / _size()
+			_uv(g.x, g.y)
 	_i.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
 	return self
 
@@ -319,7 +337,7 @@ func snake(pts: Array, radii: Array, color: Color, seg := 12) -> MeshKit:
 	var along := 0.0
 	var turns := 1.0
 	if _skin >= 0:
-		turns = maxf(roundf(TAU * (radii.max() as float) / SKIN_SIZE[_skin]), 1.0)
+		turns = maxf(roundf(TAU * (radii.max() as float) / _size()), 1.0)
 	var steps := 5 if detail > 0.9 else 2
 	var fine: Array[Vector3] = []
 	var rad: Array[float] = []
@@ -340,7 +358,7 @@ func snake(pts: Array, radii: Array, color: Color, seg := 12) -> MeshKit:
 		side = (side - d * side.dot(d)).normalized()
 		var up := side.cross(d)
 		if _skin >= 0 and i > 0:
-			along += fine[i].distance_to(fine[i - 1]) / SKIN_SIZE[_skin]
+			along += fine[i].distance_to(fine[i - 1]) / _size()
 		var slope := (rad[mini(i + 1, rad.size() - 1)] - rad[maxi(i - 1, 0)]) / maxf(a.distance_to(b), 0.001)
 		for s in seg + 1:
 			var w := TAU * s / seg

@@ -144,6 +144,13 @@ func test_settings_change_and_persist() -> void:
 	SettingsManager.set_value("profile", 1)
 	done()
 
+func test_textures_button() -> void:
+	var b := UISettings.textures_button()
+	for on in [false, true]:
+		b.pressed.emit()
+		check(SettingsManager.get_value("textures") == on and ("texture(" in MeshKit.skin_material().shader.code) == on, "textures %s: %s" % [on, b.text])
+	b.free()
+
 func test_old_save_keeps_settings() -> void:
 	SaveManager.data = {"levels": {"w1l1": {"completed": true}}, "abilities": {"double_jump": true}, "boss_defeated": [], "settings": {"music_volume": 0.2, "camera_distance": 2}}
 	SaveManager.save_game()

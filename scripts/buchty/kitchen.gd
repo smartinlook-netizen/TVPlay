@@ -33,26 +33,30 @@ func _ready() -> void:
 
 	var hx := BuchtySim.HALF.x
 	var hz := BuchtySim.HALF.y
-	var k := MeshKit.new()
+	var k := MeshKit.new().skin(MeshKit.Tex.CERAMIC)
 	# Tiled floor far below.
 	for x in range(-9, 10):
 		for z in range(-7, 7):
 			k.quad_up(Vector3(x * 2.4, -7.0, z * 2.4), Vector2(2.4, 2.4), Color("2b7480") if (x + z) % 2 else Color("256773"))
 	# Table: apron, legs, planks, lighter rim.
+	k.skin(MeshKit.Tex.WOOD, false, 2.0)
 	k.box(Vector3(0, -0.5, 0), Vector3(hx * 2 - 0.3, 0.7, hz * 2 - 0.3), Color("9c5a30"))
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			k.box(Vector3(sx * (hx - 0.6), -4.0, sz * (hz - 0.6)), Vector3(0.6, 6.5, 0.6), Color("8a4d28"))
+	k.skin(MeshKit.Tex.WOOD, false, 3.4)           # one board of the picture per plank
 	for i in 6:
 		var w := hz * 2 / 6.0
 		k.box(Vector3(0, -0.13, -hz + (i + 0.5) * w), Vector3(hx * 2, 0.26, w - 0.05), Color("e2a868").darkened([0.0, 0.05, 0.02, 0.07, 0.01, 0.04][i]))
 	# Checked runner across the middle.
+	k.skin(MeshKit.Tex.CLOTH, false, 1.4)
 	for x in 6:
 		for z in 12:
 			k.quad_up(Vector3((x - 2.5) * 0.64, 0.004, (z - 5.5) * hz * 2 / 12.0), Vector2(0.64, hz * 2 / 12.0), Color("f7ecdc") if (x + z) % 2 else Color("e8705f"))
 	# Cup of tea.
 	var c: Vector2 = BuchtySim.CUPS[0][0]
 	var at := Vector3(c.x, 0, c.y)
+	k.skin(MeshKit.Tex.PLAIN)
 	k.tube(at + Vector3(0, 0.05, 0), 0.98, 1.05, 0.1, Color("f4f1ea"), Vector3.ZERO, 26)
 	k.lathe(Transform3D(Basis.IDENTITY, at), PackedVector2Array([Vector2(0.42, 0.08), Vector2(0.62, 0.3), Vector2(0.74, 1.0), Vector2(0.66, 1.0), Vector2(0.6, 0.82)]), Color("3aa6a0"), 24)
 	k.tube(at + Vector3(0, 0.8, 0), 0.62, 0.62, 0.06, Color("b5622a"), Vector3.ZERO, 22)
@@ -63,11 +67,13 @@ func _ready() -> void:
 	c = BuchtySim.CUPS[1][0]
 	at = Vector3(c.x, 0, c.y)
 	k.tube(at + Vector3(0, 0.36, 0), 0.6, 0.6, 0.72, Color("c2263f"), Vector3.ZERO, 22)
+	k.skin(MeshKit.Tex.CLOTH)
 	k.tube(at + Vector3(0, 0.4, 0), 0.615, 0.615, 0.34, Color("fbf3e2"), Vector3.ZERO, 22)
+	k.skin(MeshKit.Tex.PLAIN)
 	k.tube(at + Vector3(0, 0.82, 0), 0.64, 0.6, 0.2, Color("f2c14e"), Vector3.ZERO, 22)
 	add_child(k.instance())
 
-	k = MeshKit.new()
+	k = MeshKit.new().skin(MeshKit.Tex.WOOD, true)
 	k.tube(Vector3.ZERO, 0.48, 0.48, 1.0, Color("f0cf9c"), Vector3(90, 0, 0), 20)
 	for s in [-1.0, 1.0]:
 		k.tube(Vector3(0, 0, s * 0.56), 0.2, 0.2, 0.18, Color("d8392f"), Vector3(90, 0, 0), 12)
