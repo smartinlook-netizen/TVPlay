@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthesises every sound of TVPLAY: Wild Run. All melodies and timbres are original.
+"""Synthesises every sound of TVPlay. All melodies and timbres are original.
 
     python3 tools/gen_audio.py            # write assets/audio/{sfx,music}
     python3 tools/gen_audio.py --verify   # check the files on disk
@@ -22,10 +22,9 @@ MUSIC_DIR = os.path.join(ROOT, "assets", "audio", "music")
 SR = 32000
 TAU = 2 * np.pi
 
-SFX_NAMES = """jump land step spin hurt death token relic extra_life crate_break explosion
-tnt_beep bounce stomp enemy_pop spit boar_charge checkpoint switch gate crumble boss_roar
-boss_slam boss_hit boss_defeat level_complete ui_move ui_select ui_back""".split()
-MUSIC_NAMES = "menu jungle ruins caves boss".split()
+SFX_NAMES = """jump land spin death token relic extra_life tnt_beep stomp
+enemy_pop boar_charge checkpoint switch boss_roar boss_hit level_complete ui_move ui_select ui_back""".split()
+MUSIC_NAMES = "menu boss".split()
 
 
 # ---------------------------------------------------------------- primitives
@@ -330,111 +329,6 @@ def song_menu():
     return s.master(1.4, 0.55, 0.13)
 
 
-def song_jungle():
-    """G major pentatonic-leaning, 126 bpm, A A' B A'' (32 bars): bouncy marimba."""
-    s = Loop(126, 32)
-    a_ch = "G G C D G Em C D"
-    b_ch = "Em C G D Em C Am D"
-    a = ("G5:.5 B5:.5 D6:.5 r:.5 B5:.5 G5:.5 A5:1 | B5:.5 r:.5 G5:.5 E5:.5 D5:1 r:1 |"
-         " E5:.5 G5:.5 C6:1 B5:.5 A5:.5 G5:1 | A5:.5 F#5:.5 D5:1 r:.5 D5:.5 E5:.5 F#5:.5 |"
-         " G5:.5 B5:.5 D6:.5 r:.5 E6:.5 D6:.5 B5:1 | G5:.5 r:.5 B5:.5 G5:.5 E5:1 G5:1 |"
-         " C6:.5 B5:.5 A5:.5 G5:.5 A5:1 E5:1 | F#5:.5 A5:.5 D6:.5 C6:.5 A5:1 r:1")
-    b = ("E5:1.5 G5:.5 B5:2 | C6:1.5 B5:.5 G5:2 | D5:1 G5:1 B5:1.5 A5:.5 | A5:3 r:1 |"
-         " E5:1.5 G5:.5 B5:1 E6:1 | D6:1.5 C6:.5 G5:2 | A5:1 C6:1 E6:1 C6:1 |"
-         " D6:2 A5:.5 B5:.5 C6:.5 D6:.5")
-    end = ("G5:.5 B5:.5 D6:.5 r:.5 E6:.5 D6:.5 B5:1 | G5:.5 r:.5 B5:.5 G5:.5 E5:1 G5:1 |"
-           " C6:.5 D6:.5 E6:.5 C6:.5 D6:1 A5:1 | G5:1 D5:.5 E5:.5 G5:1 r:1")
-    s.melody("marimba", 0, a, 0.24, -0.15, 0.15)
-    s.melody("marimba", 8, a, 0.24, -0.15, 0.15)
-    s.melody("flute", 8, a, 0.06, 0.3, 0.3, -1)
-    s.melody("flute", 16, b, 0.17, 0.1, 0.3)
-    s.melody("marimba", 24, "|".join(a.split("|")[:4]) + "|" + end, 0.24, -0.15, 0.15)
-    bounce = [(0, 0.75, 0), (1.5, 0.5, 7), (2, 0.75, 0), (3, 0.5, 7), (3.5, 0.5, 12)]
-    for bar, ch in ((0, a_ch), (8, a_ch), (24, "G G C D G Em D G")):
-        harmony(s, bar, ch, 0.0, 55, bounce, 0.27, ("marimba", [0.5, 1.5, 2.5, 3.5], 0.04,
-                                                     0.3, 0.4))
-    harmony(s, 16, b_ch, 0.05, 55, bounce, 0.25)
-    arpeggio(s, "marimba", 16, b_ch, [0, 2, 1, 2, 3, 2, 1, 2], 0.5, 0.05, 55)
-    for bar in range(32):
-        s.drums("kick", bar, "x.....o.x.......", 0.28)
-        s.drums("shaker", bar, "x.oox.oox.oox.oo", 0.085, 0.4)
-        s.drums("conga", bar, "...x..x.....xx..", 0.14, -0.45, 0.15)
-        s.drums("congalo", bar, "..........x....." if bar % 2 == 0 else "..x.......x....x",
-                0.14, -0.3, 0.15)
-        if bar >= 8:
-            s.drums("wood", bar, "....x.......x.o.", 0.11, 0.5)
-        if bar % 8 == 7:
-            s.drums("tom", bar, "........x.x.x...", 0.16, 0.2)
-            s.drums("tomlo", bar, ".........x.x.xxx", 0.17, -0.2)
-    return s.master(1.0, 0.45, 0.135)
-
-
-def song_ruins():
-    """A dorian, 96 bpm, A B A' (24 bars): tip-toe mystery with a wink."""
-    s = Loop(96, 24)
-    a_ch = "Am Am D Am F G Am E"
-    b_ch = "C G Dm Am F C Dm E"
-    a = ("A4:.5 r:.5 C5:.5 r:.5 E5:1 D#5:.5 E5:.5 | A5:1.5 G5:.5 E5:2 |"
-         " F#5:.5 r:.5 D5:.5 r:.5 F#5:1 A5:1 | E5:3 r:1 |"
-         " F5:.5 r:.5 A5:.5 r:.5 C6:1 B5:.5 A5:.5 | B5:1.5 G5:.5 D5:2 |"
-         " C5:.5 E5:.5 A5:.5 B5:.5 C6:1 A5:1 | B5:2 G#5:1 r:1")
-    b = ("E5:2 G5:1 C6:1 | B5:2 D5:2 | F5:1.5 E5:.5 D5:1 A5:1 | E5:3 r:1 |"
-         " A5:2 F5:1 C5:1 | G5:2 E5:1 C5:1 | D5:1 F5:1 A5:1 D6:1 | B5:2 r:.5 E5:.5 G#5:.5 B5:.5")
-    s.melody("pluck", 0, a, 0.22, -0.2, 0.35)
-    s.melody("flute", 8, b, 0.17, 0.1, 0.5)
-    s.melody("pluck", 16, a, 0.20, -0.2, 0.35)
-    s.melody("whistle", 16, a, 0.085, 0.3, 0.55)
-    creep = [(0, 0.5, 0), (1.5, 0.5, 0), (2, 0.5, 7), (3, 0.5, "third")]
-    for bar, ch in ((0, a_ch), (16, a_ch)):
-        harmony(s, bar, ch, 0.045, 52, creep, 0.27)
-        arpeggio(s, "marimba", bar, ch, [0, 2, 1, 2], 1.0, 0.045, 60, 0.45)
-    harmony(s, 8, b_ch, 0.07, 52, [(0, 2, 0), (2.5, 1.5, 7)], 0.25)
-    arpeggio(s, "bell", 8, b_ch, [0, 1, 2, 4], 1.0, 0.026, 72, 0.5, 0.5)
-    for bar in range(24):
-        s.drums("woodlo", bar, "x.......o.......", 0.16, -0.4, 0.3)
-        s.drums("wood", bar, "....x.......x.x." if bar % 2 else "....x.......x...",
-                0.12, 0.4, 0.3)
-        s.drums("shaker", bar, "..o...o...o...oo", 0.08, 0.25)
-        if bar >= 4:
-            s.drums("kick", bar, "x.........o.....", 0.23)
-        if 8 <= bar < 16:
-            s.drums("congalo", bar, "......x.....x...", 0.13, -0.2, 0.3)
-        if bar % 8 == 7:
-            s.drums("tomlo", bar, "........x..x..x.", 0.17, 0.1, 0.4)
-    return s.master(2.0, 0.65, 0.12)
-
-
-def song_caves():
-    """E lydian colours, 90 bpm, A B A' (20 bars): airy crystal shimmer."""
-    s = Loop(90, 20)
-    a_ch = "Emaj7 F# Emaj7 F# C#m7 Amaj7 F#sus F#"
-    b_ch = "Amaj7 G#m7 F#m7 B7 Amaj7 G#m7 F#m7 Bsus"
-    end_ch = "Emaj7 F# Amaj7 Bsus"
-    a = ("B5:1.5 G#5:.5 D#6:2 | C#6:1 A#5:1 F#5:2 | G#5:.5 B5:.5 D#6:1 E6:2 |"
-         " C#6:3 r:1 | E6:1.5 D#6:.5 B5:1 G#5:1 | C#6:1.5 B5:.5 G#5:2 |"
-         " B5:1 C#6:1 F#5:2 | A#5:3 r:1")
-    b = ("C#5:2 E5:1 G#5:1 | B4:2 D#5:1 F#5:1 | A4:1 C#5:1 E5:1.5 F#5:.5 | D#5:3 r:1 |"
-         " E5:2 G#5:1 C#6:1 | B5:2 F#5:2 | A5:1 G#5:1 E5:1 C#5:1 | F#5:2 E5:2")
-    end = "B5:1.5 G#5:.5 D#6:2 | C#6:1 A#5:1 F#5:2 | E6:2 C#6:2 | B5:3 r:1"
-    s.melody("bell", 0, a, 0.14, -0.15, 0.55)
-    s.melody("whistle", 8, b, 0.16, 0.1, 0.6)
-    s.melody("bell", 16, end, 0.14, -0.15, 0.55)
-    s.melody("whistle", 16, end, 0.07, 0.25, 0.6, -1)
-    drift = [(0, 2.5, 0), (2.5, 0.5, 7), (3, 1, 12)]
-    for bar, ch in ((0, a_ch), (8, b_ch), (16, end_ch)):
-        harmony(s, bar, ch, 0.085, 56, drift, 0.21)
-        order = [0, 2, 4, 5, 3, 4, 1, 2] if bar != 8 else [0, 1, 2, 3, 4, 3, 2, 1]
-        arpeggio(s, "pluck", bar, ch, order, 0.5, 0.04, 68, 0.55, 0.55)
-    for bar in range(20):
-        s.drums("chime", bar, "x..............." if bar % 4 == 0 else "..........o.....",
-                0.055, 0.6 if bar % 2 else -0.6, 0.8)
-        s.drums("shaker", bar, "..o...x...o...x.", 0.07, -0.35, 0.4)
-        if bar >= 4:
-            s.drums("kick", bar, "x.......o.......", 0.2)
-            s.drums("wood", bar, "....o.......o..o", 0.07, 0.35, 0.6)
-    return s.master(2.8, 0.75, 0.115)
-
-
 def song_boss():
     """D minor, 144 bpm, A A B A' (32 bars): driving, heroic, never frightening."""
     s = Loop(144, 32)
@@ -659,7 +553,7 @@ def generate(only=None):
     os.makedirs(SFX_DIR, exist_ok=True)
     os.makedirs(MUSIC_DIR, exist_ok=True)
     sfx = make_sfx()
-    assert sorted(sfx) == sorted(SFX_NAMES), set(sfx) ^ set(SFX_NAMES)
+    assert set(SFX_NAMES) <= set(sfx), set(SFX_NAMES) - set(sfx)
     for name in SFX_NAMES:
         write_wav(os.path.join(SFX_DIR, name + ".wav"), pcm16(finish_sfx(*sfx[name]), name), 1)
     for name in MUSIC_NAMES:

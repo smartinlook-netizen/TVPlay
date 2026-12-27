@@ -23,7 +23,7 @@ func _init() -> void:
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cc)
 	var h := UITheme.hbox(14)
-	_icon = UIIcon.make("pad", 44)
+	_icon = UIIcon.make(44)
 	h.add_child(_icon)
 	_label = UITheme.label("", 28, UITheme.WHITE, true)
 	h.add_child(_label)
@@ -77,7 +77,7 @@ func _process(dt: float) -> void:
 			_next()
 
 func _on_connected(pad_name: String) -> void:
-	show_message("Controller connected: %s" % (pad_name if pad_name != "" else "Gamepad"), true)
+	show_message("Ovládač pripojený: %s" % (pad_name if pad_name != "" else "Gamepad"), true)
 
 func _on_disconnected(_name: String) -> void:
-	show_message("Controller disconnected", true)
+	show_message("Ovládač sa odpojil", true)

@@ -100,7 +100,7 @@ func test_only_four_phones() -> void:
 func test_buchty_with_two_phones() -> void:
 	PhoneServer.stop()
 	InputManager.device = InputManager.Device.REMOTE
-	LevelManager.goto_buchty()
+	GameManager.goto_buchty()
 	await wait(400)
 	var g := tree.current_scene as BuchtyGame
 	var a := await connect_phone("a")
@@ -117,7 +117,7 @@ func test_buchty_with_two_phones() -> void:
 	await pump([a, b], 200)
 	check(g._missing(21) and not g._missing(20), "a lost phone is noticed, the computer plays on")
 	a.close()
-	LevelManager.goto_dashboard()
+	GameManager.goto_dashboard()
 	await wait(300)
 	PhoneServer.stop()
 

@@ -1,11 +1,11 @@
 # Asset credits
 
-TVPLAY: Wild Run uses no third-party art, audio, music or samples.
+TVPlay uses no third-party art, audio, music or samples.
 
 ## Audio
 All sound effects (`assets/audio/sfx/*.wav`) and music loops (`assets/audio/music/*.ogg`) are
 synthesised from mathematical waveforms and seeded noise by `tools/gen_audio.py`. The melodies,
-harmonies and arrangements (menu, jungle, ruins, caves, boss) are original compositions written
+harmonies and arrangements (menu, boss) are original compositions written
 for this game and stored as note data in that script. No recordings or sample libraries are used.
 
 Rebuild (needs Python 3, numpy and ffmpeg with libvorbis):
@@ -14,7 +14,7 @@ Rebuild (needs Python 3, numpy and ffmpeg with libvorbis):
     python3 tools/gen_audio.py --verify   # verify only
 
 ## 3D art
-All 3D art (characters, enemies, scenery, effects) is generated in code; see `scripts/art`.
+All 3D art (characters, scenery, effects) is generated in code; see `scripts/art`.
 
 ## Engine and font
 - **Godot Engine** — https://godotengine.org — MIT licence. Text uses Godot's bundled default font.
@@ -44,6 +44,6 @@ The engine also includes third-party components under their own licences (see Go
 
 ## TVPlay brand
 - Logo, icon and launcher banner (`assets/brand/*.svg`): original vector artwork made for this project.
-- Dashboard artwork (`assets/brand/art`): rendered from the game itself with `tools/art.gd` and `tools/poster.gd`.
+- Dashboard artwork (`assets/brand/art`): rendered from the game itself with `tools/art_buchty.gd`.
 - Fonts: **Unbounded** (© 2022 The Unbounded Project Authors) and **Onest** (© 2021 The Onest Project
   Authors), both SIL Open Font License 1.1. The licence texts are in `assets/brand/fonts` and ship in the APK.

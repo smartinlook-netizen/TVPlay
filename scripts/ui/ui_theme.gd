@@ -130,12 +130,3 @@ static func chain(controls: Array, horizontal := false) -> void:
 		c.focus_neighbor_right = next if horizontal else me
 		c.focus_previous = prev
 		c.focus_next = next
-
-static func format_time(t: float) -> String:
-	if t <= 0.0:
-		return "--:--"
-	var cs := int(round(t * 100.0))
-	return "%d:%02d.%02d" % [cs / 6000, (cs / 100) % 60, cs % 100]
-
-static func ability_name(id: String) -> String:
-	return {"double_jump": "Double Jump"}.get(id, id.capitalize())

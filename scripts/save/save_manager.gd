@@ -16,22 +16,17 @@ func _ready() -> void:
 	load_game()
 
 static func defaults() -> Dictionary:
-	return {
-		"levels": {},        # id -> {completed, best_time, best_tokens, best_percent, relics, crates_all}
-		"abilities": {"double_jump": false},
-		"settings": {},
-		"boss_defeated": [],
-	}
+	return {"settings": {}}
 
 func load_game() -> void:
 	load_warning = ""
 	var d: Variant = _read(path)
 	if d == null and FileAccess.file_exists(path):
-		load_warning = "Save file was damaged."
+		load_warning = "Uložené nastavenia boli poškodené."
 	if d == null:
 		d = _read(backup)
 		if d != null and load_warning != "":
-			load_warning = "Save file was damaged. Backup restored."
+			load_warning = "Uložené nastavenia boli poškodené, obnovila sa záloha."
 	data = _merge(defaults(), d if d != null else {})
 
 func _read(p: String) -> Variant:
@@ -78,12 +73,6 @@ func save_game() -> bool:
 	if ok:
 		saved.emit()
 	return ok
-
-func reset_progress() -> void:
-	var keep: Dictionary = data.get("settings", {})
-	data = defaults()
-	data.settings = keep
-	save_game()
 
 func _notification(what: int) -> void:
 	# Android may kill the app at any time after it is backgrounded.

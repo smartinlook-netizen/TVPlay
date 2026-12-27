@@ -172,7 +172,7 @@ func pad(button: JoyButton, down: bool, device := 0) -> void:
 func game() -> BuchtyGame:
 	release_all()
 	InputManager.device = InputManager.Device.REMOTE
-	LevelManager.goto_buchty()
+	GameManager.goto_buchty()
 	for i in 30:
 		await tree.process_frame
 		if tree.current_scene is BuchtyGame:
@@ -237,5 +237,5 @@ func test_game_full_match_and_rematch() -> void:
 	g.players[0] = "keys"
 	await tap_key(KEY_ENTER)
 	check(g.state == BuchtyGame.State.COUNTDOWN and g.score.is_empty(), "OK plays again")
-	LevelManager.goto_dashboard()
+	GameManager.goto_dashboard()
 	await frames(20)

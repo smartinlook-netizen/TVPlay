@@ -1,6 +1,6 @@
 class_name Benchmark
 extends Node
-## Half-minute performance test. Each step changes one thing, so the table
+## Short performance test. Each step changes one thing, so the table
 ## shows whether the TV is limited by pixels, by drawing or by game logic.
 
 const SETTLE := 1.2
@@ -12,10 +12,6 @@ const STEPS := [
 	["Buchty 720p", "res://scenes/buchty/buchty.tscn", 720, true],
 	["Buchty 540p", "res://scenes/buchty/buchty.tscn", 540, true],
 	["Buchty 720p, stojí", "res://scenes/buchty/buchty.tscn", 720, false],
-	["Wild Run 1080p", "res://scenes/levels/w1l1.tscn", 1080, true],
-	["Wild Run 720p", "res://scenes/levels/w1l1.tscn", 720, true],
-	["Wild Run 540p", "res://scenes/levels/w1l1.tscn", 540, true],
-	["Wild Run 720p, stojí", "res://scenes/levels/w1l1.tscn", 720, false],
 ]
 
 var rows: Array = []               # [name, fps, CPU ms, logic ms, actual lines]
@@ -42,12 +38,12 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		LevelManager.goto_dashboard()
+		GameManager.goto_dashboard()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel") or (finished and e.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
-		LevelManager.goto_dashboard()
+		GameManager.goto_dashboard()
 
 func _run() -> void:
 	Engine.max_fps = 0
@@ -86,8 +82,6 @@ func _load(path: String) -> void:
 		await get_tree().process_frame
 	if path == "":
 		return
-	if path.contains("w1l1"):
-		GameManager.start_level("w1l1")
 	_scene = (load(path) as PackedScene).instantiate()
 	add_child(_scene)
 	if _scene is BuchtyGame:

@@ -24,10 +24,10 @@ func _ready() -> void:
 	var head := Brand.label("Tvoj televízor\nje už herná\nkonzola.", Brand.DISPLAY, 39)
 	head.add_theme_constant_override("line_spacing", -2)
 	_at(head, Vector2(54, 226))
-	var body := Brand.label("Zapneš TVPlay, vyberieš hru\na hráš. Stačí ti ovládač od\ntelevízora, gamepad je bonus.", Brand.TEXT, 25)
+	var body := Brand.label("Zapneš TVPlay, vyberieš hru\na hráš. Hráš mobilom, gamepadom\nalebo ovládačom od telky.", Brand.TEXT, 25)
 	_at(body, Vector2(54, 408))
 	_at(Brand.label("Android TV a Google TV", Brand.TEXT_BOLD, 25), Vector2(54, 536))
-	_at(Brand.label("Prototyp. Prvá hra: Wild Run", Brand.TEXT_BOLD, 21), Vector2(54, 636))
+	_at(Brand.label("Prototyp. Prvá hra: Buchty", Brand.TEXT_BOLD, 21), Vector2(54, 636))
 
 	var img := Image.load_from_file("res://docs/marketing/dashboard.png")
 	img.generate_mipmaps()

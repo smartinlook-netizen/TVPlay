@@ -9,8 +9,8 @@
 5. **Git for Windows** (provides Git Bash). The build script also needs `unzip`, which Git Bash includes.
 
 ## Run on the PC
-Open the project folder in Godot and press F5. Keyboard: arrows/WASD move, Enter/Space jump,
-X spin, Esc pause. A gamepad works too.
+Open the project folder in Godot and press F5. Keyboard: arrows move, Enter punches, Esc pauses.
+A gamepad works too.
 
 ## Build the APK
 In Git Bash, from the project folder (adjust the two paths):
@@ -21,7 +21,7 @@ export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
 ./tools/build_android.sh
 ```
 
-The result is `build/android/TVPlay-0.7.apk`. The first build downloads Gradle and takes
+The result is `build/android/TVPlay-0.8.apk`. The first build downloads Gradle and takes
 several minutes.
 
 The script installs Godot's Android build template and adds the TV banner, the leanback features and
@@ -45,7 +45,7 @@ first, which erases the save.
 ```
 
 ```bash
-"$ANDROID_HOME/platform-tools/adb" install -r build/android/TVPlay-0.7.apk
+"$ANDROID_HOME/platform-tools/adb" install -r build/android/TVPlay-0.8.apk
 ```
 
 Accept the debugging prompt on the TV the first time.
@@ -54,9 +54,9 @@ Accept the debugging prompt on the TV the first time.
 allow installs from that app.
 
 ## First run on the TV — please check
-1. *Settings → Input test*: press every remote button and every gamepad button and note anything
+1. *Nastavenia → Test ovládača*: press every remote button and every gamepad button and note anything
    that does not show up. Remotes differ between models.
-2. *Settings → Show FPS*: play a level on each graphics profile and note the frame rate.
+2. *Test výkonu*: photograph the table at the end.
 3. Play for 30 minutes to see whether the TV slows down as it warms up.
 
 If something crashes, this captures the log:

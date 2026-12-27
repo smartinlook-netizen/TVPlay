@@ -37,35 +37,11 @@ func entries() -> Array[Dictionary]:
 	return [
 		{"id": "buchty", "short": "Buchty", "title": "Buchty", "color": Color("164a52"), "art": "res://assets/brand/art/buchty.jpg",
 			"text": "Mäkké buchty, tvrdé rany. Zhoď ostatných zo stola skôr, než zhodia teba.",
-			"action": "Hrať", "stats": "1 až 4 hráči na jednej TV      Proti sebe aj spolu", "run": func(): _leave(LevelManager.goto_buchty)},
-		{"id": "wildrun", "short": "Wild Run", "title": "Wild Run", "color": Color("0f4a2e"), "art": "res://assets/brand/art/wildrun.jpg",
-			"text": "Skáč, toč sa a hľadaj poklady s axolotlom Tavim. 3D dobrodružstvo pre celú rodinu.",
-			"action": "Hrať", "stats": _game_stats(), "run": func(): _leave(LevelManager.goto_menu)},
-		{"id": "jungle", "short": "Stratená džungľa", "title": "Stratená džungľa", "color": Color("14533a"), "art": "res://assets/brand/art/jungle.jpg",
-			"text": "Mosty, ruiny a chrobáky, ktoré ti nedajú pokoj. Najlepší začiatok.",
-			"action": "Spustiť level", "stats": _level_stats("w1l1"), "run": func(): _leave(LevelManager.goto_level.bind("w1l1"))},
-		{"id": "caves", "short": "Krištáľové jaskyne", "title": "Krištáľové jaskyne", "color": Color("1c1550"), "art": "res://assets/brand/art/caves.jpg",
-			"text": "Hlboko pod zemou ti pomôže dvojitý skok. Sleduj kryštály, ktoré miznú.",
-			"action": "Spustiť level", "stats": _level_stats("w2l1"), "run": func(): _leave(LevelManager.goto_level.bind("w2l1"))},
+			"action": "Hrať", "stats": "1 až 4 hráči na jednej TV      Proti sebe aj spolu", "run": func(): _leave(GameManager.goto_buchty)},
 		{"id": "next", "short": "Ďalšie hry", "title": "Ďalšie hry", "color": Color("d93a2c"), "backdrop": "res://assets/brand/art/next.svg",
-			"text": "Buchty a Wild Run sú začiatok. Nové hry pribudnú na túto poličku.",
+			"text": "Buchty sú začiatok. Nové hry pribudnú na túto poličku.",
 			"action": "", "stats": "", "run": Callable()},
 	]
-
-func _level_stats(id: String) -> String:
-	var r := LevelManager.record(id)
-	if not r.get("completed", false):
-		return "Ešte nedohrané"
-	return "Hotovo na %d %%      Relikvie %d/3      Najlepší čas %s" % [int(r.get("best_percent", 0)), r.get("relics", []).size(), UITheme.format_time(r.get("best_time", 0.0))]
-
-func _game_stats() -> String:
-	var done := 0
-	var relics := 0
-	for l in LevelManager.LEVELS:
-		var r := LevelManager.record(l.id)
-		done += 1 if r.get("completed", false) else 0
-		relics += r.get("relics", []).size()
-	return "Dohrané levely %d/%d      Relikvie %d/%d" % [done, LevelManager.LEVELS.size(), relics, LevelManager.LEVELS.size() * 3]
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -148,7 +124,7 @@ func _build_page() -> UIPage:
 	bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.body.add_child(bar)
-	for e in [["Ovládače", func(): host.push(UISettings.controls(host))], ["Nastavenia", func(): host.push(UISettings.settings(host, toaster))], ["Mobil", func(): host.push(_phone_page())], ["Test výkonu", func(): _leave(LevelManager.goto_benchmark)]]:
+	for e in [["Ovládače", func(): host.push(UISettings.controls(host))], ["Nastavenia", func(): host.push(UISettings.settings(host))], ["Mobil", func(): host.push(_phone_page())], ["Test výkonu", func(): _leave(GameManager.goto_benchmark)]]:
 		var b := _top_button(e[0], e[1])
 		bar.add_child(b)
 		top_buttons.append(b)

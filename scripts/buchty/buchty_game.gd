@@ -42,7 +42,6 @@ var _pop_next := 0
 
 func _ready() -> void:
 	get_tree().paused = false
-	GameManager.level_id = "buchty"
 	kitchen = Kitchen.new()
 	add_child(kitchen)
 	var layer := CanvasLayer.new()
@@ -397,7 +396,7 @@ func _open_pause(_source: String) -> void:
 	var lobby := UITheme.button("Hráči a režim", func():
 		_resume()
 		_to_lobby())
-	var quit := UITheme.button("Späť do TVPlay", func(): LevelManager.goto_dashboard())
+	var quit := UITheme.button("Späť do TVPlay", func(): GameManager.goto_dashboard())
 	var list := [go, lobby, quit] if state != State.LOBBY else [go, quit]
 	for b in list:
 		v.add_child(b)

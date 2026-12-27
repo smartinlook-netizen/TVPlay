@@ -1,5 +1,5 @@
 extends Node
-## Single source of truth for input. Gameplay reads InputMap actions only.
+## Single source of truth for input. Menus read InputMap actions; games read each player's device.
 ## "Remote" = key events (Android TV remote or keyboard); "gamepad" = joypad events.
 
 enum Device { REMOTE, GAMEPAD }
@@ -18,7 +18,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_map()
 	Input.joy_connection_changed.connect(_on_joy_changed)
-	SettingsManager.changed.connect(_build_map)
 	if not Input.get_connected_joypads().is_empty():
 		device = Device.GAMEPAD
 
@@ -48,22 +47,11 @@ func _set_action(action: String, events: Array) -> void:
 		InputMap.action_add_event(action, e)
 
 func _build_map() -> void:
-	var swap: bool = SettingsManager.get_value("swap_jump_spin")
-	var jump_btn := JOY_BUTTON_X if swap else JOY_BUTTON_A
-	var spin_btn := JOY_BUTTON_A if swap else JOY_BUTTON_X
 	_set_action("move_left", [_key(KEY_LEFT), _key(KEY_A), _btn(JOY_BUTTON_DPAD_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0)])
 	_set_action("move_right", [_key(KEY_RIGHT), _key(KEY_D), _btn(JOY_BUTTON_DPAD_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0)])
 	_set_action("move_forward", [_key(KEY_UP), _key(KEY_W), _btn(JOY_BUTTON_DPAD_UP), _axis(JOY_AXIS_LEFT_Y, -1.0)])
 	_set_action("move_back", [_key(KEY_DOWN), _key(KEY_S), _btn(JOY_BUTTON_DPAD_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0)])
-	_set_action("jump", [_key(KEY_ENTER), _key(KEY_KP_ENTER), _key(KEY_SPACE), _btn(jump_btn)])
-	_set_action("spin", [_key(KEY_X), _key(KEY_SHIFT), _key(KEY_MEDIAPLAY), _btn(spin_btn), _btn(JOY_BUTTON_RIGHT_SHOULDER)])
-	_set_action("special", [_key(KEY_C), _btn(JOY_BUTTON_Y), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
-	_set_action("sprint_walk", [_key(KEY_CTRL), _axis(JOY_AXIS_TRIGGER_LEFT, 1.0)])
 	_set_action("pause", [_key(KEY_ESCAPE), _key(KEY_BACK), _key(KEY_MENU), _key(KEY_P), _btn(JOY_BUTTON_START)])
-	_set_action("camera_left", [_key(KEY_Q), _axis(JOY_AXIS_RIGHT_X, -1.0)])
-	_set_action("camera_right", [_key(KEY_E), _axis(JOY_AXIS_RIGHT_X, 1.0)])
-	_set_action("camera_up", [_axis(JOY_AXIS_RIGHT_Y, -1.0)])
-	_set_action("camera_down", [_axis(JOY_AXIS_RIGHT_Y, 1.0)])
 	_set_action("ui_accept", [_key(KEY_ENTER), _key(KEY_KP_ENTER), _key(KEY_SPACE), _btn(JOY_BUTTON_A)])
 	_set_action("ui_cancel", [_key(KEY_ESCAPE), _key(KEY_BACK), _key(KEY_BACKSPACE), _btn(JOY_BUTTON_B)])
 	_set_action("ui_left", [_key(KEY_LEFT), _btn(JOY_BUTTON_DPAD_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0)])
@@ -109,12 +97,6 @@ func _on_joy_changed(id: int, connected: bool) -> void:
 func using_remote() -> bool:
 	return device == Device.REMOTE
 
-func move_vector() -> Vector2:
-	return Input.get_vector("move_left", "move_right", "move_forward", "move_back", DEADZONE)
-
-func camera_vector() -> Vector2:
-	return Input.get_vector("camera_left", "camera_right", "camera_up", "camera_down", DEADZONE)
-
 func rumble(weak: float, strong: float, time: float) -> void:
 	if device == Device.GAMEPAD and SettingsManager.get_value("vibration"):
 		vibrate(last_joy, weak, strong, time)
@@ -134,6 +116,5 @@ func pads() -> Array:
 ## Short label for on-screen prompts.
 func prompt(action: String) -> String:
 	if using_remote():
-		return {"jump": "OK", "spin": "OK in the air", "pause": "BACK", "ui_accept": "OK"}.get(action, action)
-	var swap: bool = SettingsManager.get_value("swap_jump_spin")
-	return {"jump": "X" if swap else "A", "spin": "A" if swap else "X", "pause": "START", "ui_accept": "A"}.get(action, action)
+		return {"pause": "SPÄŤ", "ui_accept": "OK"}.get(action, action)
+	return {"pause": "START", "ui_accept": "A"}.get(action, action)

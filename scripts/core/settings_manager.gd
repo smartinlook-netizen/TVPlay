@@ -4,18 +4,14 @@ extends Node
 signal changed
 
 enum Profile { LOW, STANDARD, HIGH }
-const PROFILE_NAMES := ["Low", "Standard", "High"]
-const CAMERA_NAMES := ["Near", "Normal", "Far"]
+const PROFILE_NAMES := ["Nízka", "Stredná", "Vysoká"]
 
 const DEFAULTS := {
 	"music_volume": 0.7,
 	"sfx_volume": 0.9,
 	"profile": 1,
-	"camera_distance": 1,
 	"vibration": true,
 	"show_fps": true,   # test demo: frame rate visible while tuning graphics
-	"invert_camera_x": false,
-	"swap_jump_spin": false,
 }
 
 const AUTO_STEPS := [1.0, 0.83, 0.67, 0.55]
@@ -67,13 +63,6 @@ func particle_scale() -> float:
 
 func shadows_enabled() -> bool:
 	return profile() == Profile.HIGH
-
-## How far the world is drawn; it melts into the horizon colour before that.
-func view_distance() -> float:
-	return [62.0, 78.0, 160.0][profile()]
-
-func camera_distance() -> float:
-	return [6.0, 7.5, 9.5][clampi(get_value("camera_distance"), 0, 2)]
 
 func apply_graphics() -> void:
 	var p := profile()
@@ -146,5 +135,5 @@ func _process(dt: float) -> void:
 	_fps_label.visible = on
 	if on:
 		var root := get_tree().root
-		_fps_label.text = "%d FPS   %s %dp   CPU %.0f ms   logic %.0f ms\n%s" % [Engine.get_frames_per_second(), PROFILE_NAMES[profile()], int(root.size.y * root.scaling_3d_scale),
+		_fps_label.text = "%d FPS   %s %dp   CPU %.0f ms   logika %.0f ms\n%s" % [Engine.get_frames_per_second(), PROFILE_NAMES[profile()], int(root.size.y * root.scaling_3d_scale),
 			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.get_video_adapter_name()]
