@@ -12,7 +12,8 @@ func _ready() -> void:
 	_world()
 	ui = CanvasLayer.new()
 	add_child(ui)
-	_overlay()
+	if not OS.has_environment("NO_TEXT"):
+		_overlay()
 
 func _add(n: Node3D, pos: Vector3, scl := 1.0, yaw := 0.0) -> Node3D:
 	add_child(n)
