@@ -10,6 +10,7 @@ var toaster: UIToaster
 var page: UIPage
 var tiles: Array[DashTile] = []
 var top_buttons: Array[Button] = []
+var shelf: HBoxContainer
 var current: Dictionary = {}
 
 var _art: Array[TextureRect] = []
@@ -29,10 +30,14 @@ var _prompt_row: HBoxContainer
 var _clock: Label
 var _tween: Tween
 var _exit_armed := 0.0
+var _first := 0
 var _launching := false
 
 func entries() -> Array[Dictionary]:
 	return [
+		{"id": "buchty", "short": "Buchty", "title": "Buchty", "color": Color("164a52"), "art": "res://assets/brand/art/buchty.jpg",
+			"text": "Mäkké buchty, tvrdé rany. Zhoď ostatných zo stola skôr, než zhodia teba.",
+			"action": "Hrať", "stats": "1 až 4 hráči na jednej TV      Proti sebe aj spolu", "run": func(): _leave(LevelManager.goto_buchty)},
 		{"id": "wildrun", "short": "Wild Run", "title": "Wild Run", "color": Color("0f4a2e"), "art": "res://assets/brand/art/wildrun.jpg",
 			"text": "Skáč, toč sa a hľadaj poklady s axolotlom Tavim. 3D dobrodružstvo pre celú rodinu.",
 			"action": "Hrať", "stats": _game_stats(), "run": func(): _leave(LevelManager.goto_menu)},
@@ -43,7 +48,7 @@ func entries() -> Array[Dictionary]:
 			"text": "Hlboko pod zemou ti pomôže dvojitý skok. Sleduj kryštály, ktoré miznú.",
 			"action": "Spustiť level", "stats": _level_stats("w2l1"), "run": func(): _leave(LevelManager.goto_level.bind("w2l1"))},
 		{"id": "next", "short": "Ďalšie hry", "title": "Ďalšie hry", "color": Color("d93a2c"), "backdrop": "res://assets/brand/art/next.svg",
-			"text": "Wild Run je prvá. Nové hry pribudnú na túto poličku.",
+			"text": "Buchty a Wild Run sú začiatok. Nové hry pribudnú na túto poličku.",
 			"action": "", "stats": "", "run": Callable()},
 	]
 
@@ -187,7 +192,7 @@ func _build_page() -> UIPage:
 	_prompt_row.add_child(_prompt)
 	_info.add_child(_prompt_row)
 
-	var shelf := HBoxContainer.new()
+	shelf = HBoxContainer.new()
 	shelf.add_theme_constant_override("separation", 26)
 	shelf.anchor_top = 1.0
 	shelf.anchor_bottom = 1.0
@@ -249,6 +254,7 @@ func _show(e: Dictionary) -> void:
 	# Going up to the top bar and back down returns to the same tile.
 	for b in top_buttons:
 		b.focus_neighbor_bottom = b.get_path_to(_tile(e.id))
+	_slide_to(tiles.find(_tile(e.id)))
 	if current.get("id", "") == e.id:
 		return
 	var first := current.is_empty()
@@ -276,6 +282,14 @@ func _show(e: Dictionary) -> void:
 	_tween.tween_property(_base, "color", e.color, time)
 	_info.modulate.a = 1.0 if first else 0.0
 	_tween.tween_property(_info, "modulate:a", 1.0, 0.25)
+
+## Moves the shelf so the focused tile is on screen, the next one peeking in.
+func _slide_to(i: int) -> void:
+	var pitch := DashTile.SIZE.x + 26.0
+	var fits := maxi(1, int((page.body.size.x + 26.0) / pitch))
+	_first = clampi(_first, i - fits + 1, i)
+	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(shelf, "position:x", -_first * pitch, 0.25)
 
 func _tile(id: String) -> DashTile:
 	for t in tiles:

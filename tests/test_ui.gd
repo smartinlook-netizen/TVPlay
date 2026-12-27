@@ -409,7 +409,7 @@ func test_dashboard_navigation() -> void:
 	check(focus_text() == "" and focused() == d.tiles[0], "first tile focused")
 	await key(KEY_RIGHT)
 	await key(KEY_RIGHT)
-	check(focused() == d.tiles[2] and d.current.id == "caves", "third tile shown")
+	check(focused() == d.tiles[2] and d.current.id == "jungle", "third tile shown")
 	await key(KEY_UP)
 	check(focus_text() == "Ovládače", "up reaches the top bar: " + focus_text())
 	await key(KEY_RIGHT)
@@ -420,6 +420,10 @@ func test_dashboard_navigation() -> void:
 	await key(KEY_DOWN)
 	check(focused() == d.tiles[2], "down returns to the same tile")
 	await key(KEY_RIGHT)
+	await key(KEY_RIGHT)
+	await tree.create_timer(0.4, true).timeout
+	var r := d.tiles[4].get_global_rect()
+	check(r.position.x > 0 and r.end.x <= tree.root.get_visible_rect().size.x, "last tile slid into view")
 	await key(KEY_ENTER)
 	check(tree.current_scene == d and not d._launching, "coming-soon tile starts nothing")
 	done()
@@ -433,6 +437,7 @@ func test_dashboard_back_needs_two_presses() -> void:
 
 func test_dashboard_launches_and_game_returns() -> void:
 	var d := await dashboard()
+	await key(KEY_RIGHT)
 	await key(KEY_ENTER)
 	await tree.create_timer(0.8, true).timeout
 	check(tree.current_scene is MainMenu, "Wild Run opens its menu")
@@ -443,6 +448,7 @@ func test_dashboard_launches_and_game_returns() -> void:
 	check(tree.current_scene is Dashboard, "Exit returns to TVPlay")
 	d = tree.current_scene as Dashboard
 	if d:
+		await key(KEY_RIGHT)
 		await key(KEY_RIGHT)
 		await key(KEY_ENTER)
 		await tree.create_timer(1.0, true).timeout

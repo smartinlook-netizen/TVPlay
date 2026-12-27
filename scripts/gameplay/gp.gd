@@ -91,4 +91,4 @@ static func debris(parent: Node3D, pos: Vector3, chunk: Mesh, count := 6) -> voi
 ## Flat glowing ring of outer radius 1, for telegraphs and markers.
 static func ring_mesh(key: String, color: Color, inner := 0.82) -> ArrayMesh:
 	return mesh(key, func(k: MeshKit):
-		k.lathe(Transform3D.IDENTITY, PackedVector2Array([Vector2(inner, 0), Vector2(inner, 0.05), Vector2(1.0, 0.05), Vector2(1.0, 0)]), color, 28), true)
+		k.lathe(Transform3D.IDENTITY, PackedVector2Array([Vector2(1.0, 0), Vector2(1.0, 0.05), Vector2(inner, 0.05), Vector2(inner, 0)]), color, 28), true)

@@ -57,3 +57,7 @@ func goto_dashboard() -> void:
 	get_tree().paused = false
 	GameManager.running = false
 	get_tree().change_scene_to_file.call_deferred(DASHBOARD)
+
+func goto_buchty() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred("res://scenes/buchty/buchty.tscn")
